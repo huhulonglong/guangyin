@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import FeedCard from '@/components/FeedCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { useFeedStore } from '@/stores/feed'
 import { useInspirationStore } from '@/stores/inspiration'
-import { db, toPlain } from '@/db'
-import type { FeedCategory, Settings } from '@/db/schema'
+import { useSettingsStore } from '@/stores/settings'
+import type { FeedCategory } from '@/db/schema'
 
-const router = useRouter()
-const feed   = useFeedStore()
-const ins    = useInspirationStore()
+const router   = useRouter()
+const feed     = useFeedStore()
+const ins      = useInspirationStore()
+const settings = useSettingsStore()
 
 type Tab = 'all' | FeedCategory | 'bookmarks' | 'later'
 const tab = ref<Tab>('all')
@@ -28,33 +29,37 @@ const tabs: { v: Tab; l: string }[] = [
   { v: 'later',     l: '稍后读' }
 ]
 
-/* ============ 关键词订阅 ============ */
+/* ============ 推送策略 (SSOT 同步 Today 页) ============ */
+const feedMode = computed<'off' | 'daily'>(() => {
+  const s = settings.data.autoFeedSchedule
+  return (s === 'daily' || s === 'daily8') ? 'daily' : 'off'
+})
+const autoFeedTime = computed(() => {
+  if (settings.data.autoFeedSchedule === 'daily8') return '08:00'
+  return settings.data.autoFeedTime || '08:00'
+})
+async function setFeedMode(mode: 'off' | 'daily') {
+  await settings.update({ autoFeedSchedule: mode })
+}
+
+/* ============ 关键词订阅 (SSOT · 读写都走 settings store) ============ */
 const kwOpen = ref(false)
-const userKeywords = ref<string[]>([])
+const userKeywords = computed<string[]>(() => settings.data.keywords || [])
 const kwInput = ref('')
 
-onMounted(async () => {
-  const s = await db.settings.get('singleton')
-  userKeywords.value = (s?.keywords || []).slice()
-})
-
+async function persistKeywords(arr: string[]) {
+  await settings.update({ keywords: arr.slice(0, 30) })
+}
 async function addKeyword() {
   const arr = kwInput.value.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean)
   if (!arr.length) return
-  const next = Array.from(new Set([...userKeywords.value, ...arr])).slice(0, 20)
-  userKeywords.value = next
+  const next = Array.from(new Set([...userKeywords.value, ...arr])).slice(0, 30)
   kwInput.value = ''
   await persistKeywords(next)
 }
 async function removeKeyword(k: string) {
   const next = userKeywords.value.filter(x => x !== k)
-  userKeywords.value = next
   await persistKeywords(next)
-}
-async function persistKeywords(arr: string[]) {
-  const cur = await db.settings.get('singleton')
-  if (!cur) return
-  await db.settings.put(toPlain({ ...cur, keywords: arr }))
 }
 async function applyAndRefresh() {
   kwOpen.value = false
@@ -85,14 +90,12 @@ const MY_INTEREST = [
 const showPreset = ref(false)
 async function importMyInterest() {
   const next = Array.from(new Set([...userKeywords.value, ...MY_INTEREST])).slice(0, 30)
-  userKeywords.value = next
   await persistKeywords(next)
 }
-function tapPreset(p: string) {
+async function tapPreset(p: string) {
   if (userKeywords.value.includes(p)) return
-  const next = [...userKeywords.value, p].slice(0, 20)
-  userKeywords.value = next
-  persistKeywords(next)
+  const next = [...userKeywords.value, p].slice(0, 30)
+  await persistKeywords(next)
 }
 
 /* ============ 兴趣探索向导 (4 步) ============ */
@@ -179,7 +182,6 @@ function toggleResultPick(k: string) {
 }
 async function acceptQuizResult() {
   const next = Array.from(new Set([...userKeywords.value, ...quizResult.value])).slice(0, 30)
-  userKeywords.value = next
   await persistKeywords(next)
   quizMode.value = false
 }
@@ -232,8 +234,20 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
         </button>
         <button class="btn btn--sm btn--ghost"
                 :disabled="feed.loading" @click="feed.refresh(true)">
-          {{ feed.loading ? '抓取中…' : '刷新' }}
+          {{ feed.loading ? '抓取中…' : '立即推送' }}
         </button>
+      </div>
+
+      <!-- 推送策略 (与首页同步 · 单行紧凑) -->
+      <div class="feed-mode-strip">
+        <span class="meta-label">自动</span>
+        <div class="mode-seg">
+          <button class="seg-chip" :class="{ on: feedMode === 'daily' }"
+                  @click="setFeedMode('daily')">每日 {{ autoFeedTime }}</button>
+          <button class="seg-chip" :class="{ on: feedMode === 'off' }"
+                  @click="setFeedMode('off')">关闭</button>
+        </div>
+        <button class="meta-link ml-auto" @click="router.push('/me')" title="到「我的」修改推送时刻">改时间</button>
       </div>
 
       <!-- ★ 关键词订阅抽屉 ★ -->
@@ -267,11 +281,11 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
             <!-- 快捷动作行 -->
             <div class="kw-quick-row">
               <button class="qbtn primary" @click="importMyInterest">
-                🎯 导入我的 16 词
+                导入我的 16 词
               </button>
-              <button class="qbtn ghost" @click="startQuiz">✨ AI 探索</button>
+              <button class="qbtn ghost" @click="startQuiz">AI 探索</button>
               <button class="qbtn ghost" @click="showPreset = !showPreset">
-                📖 推荐 {{ showPreset ? '↑' : '↓' }}
+                推荐 {{ showPreset ? '↑' : '↓' }}
               </button>
             </div>
 
@@ -435,6 +449,65 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
 }
 .btn-icon.on .badge { background: #fff; color: var(--accent); }
 
+/* 推送策略紧凑条 (与首页同步) */
+.feed-mode-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: var(--sp-3);
+  background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--border-soft));
+  border-radius: 999px;
+  flex-wrap: wrap;
+}
+.feed-mode-strip .meta-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-family: var(--font-serif);
+  letter-spacing: .15em;
+}
+.feed-mode-strip .mode-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  padding: 2px;
+  gap: 2px;
+}
+.feed-mode-strip .seg-chip {
+  padding: 3px 11px;
+  font-size: 12px;
+  font-family: var(--font-serif);
+  letter-spacing: .04em;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all .15s var(--ease-out);
+}
+.feed-mode-strip .seg-chip:hover { color: var(--text-1); }
+.feed-mode-strip .seg-chip.on {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(168,71,52,.2);
+}
+.feed-mode-strip .meta-link {
+  font-size: 11.5px;
+  font-family: var(--font-serif);
+  letter-spacing: .12em;
+  color: var(--text-2);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 1px 4px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.feed-mode-strip .meta-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.feed-mode-strip .ml-auto { margin-left: auto; }
+
 /* ============ 关键词抽屉 ============ */
 .kw-drawer {
   background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 92%, var(--bg)) 100%);
@@ -539,13 +612,17 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
   white-space: nowrap;
 }
 .qbtn.primary {
-  background: linear-gradient(135deg, var(--accent), #6b4f3a);
-  color: #fff;
-  border: none;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(168,71,52,.28);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  font-weight: 500;
+  font-family: var(--font-serif);
+  letter-spacing: .08em;
 }
-.qbtn.primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(168,71,52,.4); }
+.qbtn.primary:hover {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: var(--accent);
+}
 .qbtn.ghost {
   background: var(--surface);
   color: var(--ink-2, var(--text-2));

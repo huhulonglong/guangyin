@@ -45,25 +45,42 @@ const lastFetchLabel = computed(() => {
   return t ? `更新于 ${dayjs(t).format('M月D日 HH:mm')}` : '尚未抓取'
 })
 
-// 推送模式 — 默认 off (完全由用户主动控制)
-const feedMode = computed(() => settings.data.autoFeedSchedule || 'off')
-async function setFeedMode(mode: 'off' | 'daily8') {
+// 推送模式 — 默认 off (完全由用户主动控制);兼容旧值 'daily8'
+const feedMode = computed<'off' | 'daily'>(() => {
+  const s = settings.data.autoFeedSchedule
+  return (s === 'daily' || s === 'daily8') ? 'daily' : 'off'
+})
+const autoFeedTime = computed(() => {
+  // 旧 daily8 值 → 映射 08:00
+  if (settings.data.autoFeedSchedule === 'daily8') return '08:00'
+  return settings.data.autoFeedTime || '08:00'
+})
+async function setFeedMode(mode: 'off' | 'daily') {
   await settings.update({ autoFeedSchedule: mode })
 }
 
+// 关键词概览 (只读 · SSOT 同步)
+const keywords = computed<string[]>(() => settings.data.keywords || [])
+const keywordPreview = computed(() => {
+  const arr = keywords.value
+  if (!arr.length) return ''
+  return arr.slice(0, 3).join(' · ') + (arr.length > 3 ? ` 等 ${arr.length} 词` : '')
+})
+
 onMounted(async () => {
-  // daily8 模式: 当前 ≥ 今日 8:00 且今日未自动拉过 → 自动刷新
-  const mode = settings.data.autoFeedSchedule || 'off'
-  if (mode === 'daily8') {
-    const today8 = new Date(); today8.setHours(8, 0, 0, 0)
+  // daily 模式: 当前 ≥ 今日 autoFeedTime 且今日未自动拉过 → 自动刷新
+  if (feedMode.value === 'daily') {
+    const time = autoFeedTime.value
+    const [hh, mm] = time.split(':').map(Number)
+    const target = new Date(); target.setHours(hh || 0, mm || 0, 0, 0)
     const last = settings.data.lastAutoFeedAt || 0
-    if (Date.now() >= today8.getTime() && last < today8.getTime()) {
+    if (Date.now() >= target.getTime() && last < target.getTime()) {
       await feed.refresh(true)
       await settings.update({ lastAutoFeedAt: Date.now() })
     }
   }
-  // 默认 off 不自动调接口；仅首次安装空库兑底拉一次
-  if (feed.items.length === 0 && mode === 'daily8') {
+  // 默认 off 不自动调接口;仅首次安装空库兑底拉一次
+  if (feed.items.length === 0 && feedMode.value === 'daily') {
     feed.refresh()
   }
 })
@@ -131,17 +148,32 @@ onMounted(async () => {
         </div>
         <button class="btn btn--sm btn--ghost"
                 :disabled="feed.loading" @click="refreshFeed">
-          {{ feed.loading ? '抓取中…' : '▶️ 立即推送' }}
+          {{ feed.loading ? '抓取中…' : '立即推送' }}
         </button>
       </div>
 
-      <!-- 推送策略选择 -->
-      <div class="feed-mode-row">
-        <span class="mode-label">推送策略:</span>
-        <button class="mode-chip" :class="{ on: feedMode === 'daily8' }"
-                @click="setFeedMode('daily8')">📅 每日 8 点自动</button>
-        <button class="mode-chip" :class="{ on: feedMode === 'off' }"
-                @click="setFeedMode('off')">⛔ 关闭自动</button>
+      <!-- 推送策略 + 关键词概览 -->
+      <div class="feed-meta">
+        <div class="feed-mode-row">
+          <span class="meta-label">自动推送</span>
+          <div class="mode-seg">
+            <button class="seg-chip" :class="{ on: feedMode === 'daily' }"
+                    @click="setFeedMode('daily')">每日 {{ autoFeedTime }}</button>
+            <button class="seg-chip" :class="{ on: feedMode === 'off' }"
+                    @click="setFeedMode('off')">关闭</button>
+          </div>
+          <button class="meta-link" @click="router.push('/me')" title="到「我的」修改推送时刻">设置</button>
+        </div>
+        <div class="kw-overview" v-if="keywords.length">
+          <span class="meta-label">已订阅</span>
+          <span class="kw-ov-text">{{ keywordPreview }}</span>
+          <button class="meta-link" @click="router.push('/feed')">管理</button>
+        </div>
+        <div class="kw-overview empty" v-else>
+          <span class="meta-label">关键词</span>
+          <span class="kw-ov-text dim">尚未设置</span>
+          <button class="meta-link" @click="router.push('/feed')">去订阅</button>
+        </div>
       </div>
 
       <div v-if="top3Feed.length" class="feed-grid">
@@ -254,37 +286,82 @@ onMounted(async () => {
 
 .bottom-pad { height: var(--sp-10); }
 
-.feed-mode-row {
+.feed-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--border-soft));
+  border-radius: 10px;
+}
+.feed-mode-row, .kw-overview {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 10px 0 14px;
-  padding: 8px 10px;
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
-  border: 1px dashed color-mix(in srgb, var(--accent) 22%, var(--border, var(--border-soft)));
-  border-radius: 10px;
+  gap: 10px;
   flex-wrap: wrap;
+  min-height: 28px;
 }
-.mode-label {
-  font-size: 12.5px;
-  color: var(--text-2);
-  font-weight: 500;
+.kw-overview + .feed-mode-row,
+.feed-mode-row + .kw-overview {
+  border-top: 1px dashed color-mix(in srgb, var(--accent) 12%, transparent);
+  padding-top: 8px;
 }
-.mode-chip {
-  padding: 5px 10px;
-  font-size: 12.5px;
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
+.meta-label {
+  font-size: 12px;
+  color: var(--text-3);
+  font-family: var(--font-serif);
+  letter-spacing: .12em;
+  min-width: 52px;
+}
+.mode-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
   border-radius: 999px;
+  background: var(--surface);
+  padding: 2px;
+  gap: 2px;
+}
+.seg-chip {
+  padding: 4px 12px;
+  font-size: 12.5px;
+  font-family: var(--font-serif);
+  letter-spacing: .05em;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all .15s var(--ease-out);
+}
+.seg-chip:hover { color: var(--text-1); }
+.seg-chip.on {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(168,71,52,.22);
+}
+.kw-ov-text {
+  flex: 1; min-width: 0;
+  font-size: 13px;
   color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: .02em;
+}
+.kw-ov-text.dim { color: var(--text-3); font-style: italic; }
+.meta-link {
+  font-size: 12px;
+  font-family: var(--font-serif);
+  letter-spacing: .12em;
+  color: var(--text-2);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-strong);
+  padding: 2px 4px;
   cursor: pointer;
   transition: all .15s;
 }
-.mode-chip:hover { border-color: var(--accent); }
-.mode-chip.on {
-  background: linear-gradient(135deg, var(--accent), #6b4f3a);
-  color: #fff;
-  border-color: transparent;
-  box-shadow: 0 2px 6px rgba(168,71,52,.25);
-}
+.meta-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 </style>

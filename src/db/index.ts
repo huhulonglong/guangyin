@@ -68,7 +68,9 @@ export const DEFAULT_SETTINGS: Settings = {
   autoTheme: true,
   onboarded: false,
   customFeeds: [],
-  fontScale: 1
+  fontScale: 1,
+  autoFeedSchedule: 'off',
+  autoFeedTime: '08:00'
 }
 
 /**

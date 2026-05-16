@@ -24,6 +24,8 @@ const manual   = ref<'chen'|'zhou'|'mu'|'ye'|''>('')
 const fontScale = ref(1)
 const focusInput = ref('')
 const keywordInput = ref('')
+const feedMode = ref<'off' | 'daily'>('off')
+const autoFeedTime = ref('08:00')
 
 const FOCUS_OPTIONS = ['AI 教育应用', '课程改革', '数字化教学', '大模型应用', '计算机教学', '高校政策', '教学评估', '学生发展']
 
@@ -41,6 +43,10 @@ function hydrate() {
   fontScale.value = d.fontScale || 1
   focusInput.value = (d.focusAreas || []).join(' ')
   keywordInput.value = (d.keywords || []).join(' ')
+  // 推送策略 (兼容旧 daily8)
+  const s = d.autoFeedSchedule
+  feedMode.value = (s === 'daily' || s === 'daily8') ? 'daily' : 'off'
+  autoFeedTime.value = (s === 'daily8') ? '08:00' : (d.autoFeedTime || '08:00')
 }
 
 async function saveBasic() {
@@ -53,7 +59,9 @@ async function saveBasic() {
     autoTheme: auto.value,
     manualTheme: auto.value ? undefined : (manual.value || 'zhou'),
     fontScale: fontScale.value,
-    focusAreas, keywords
+    focusAreas, keywords,
+    autoFeedSchedule: feedMode.value,
+    autoFeedTime: autoFeedTime.value
   })
   flash('已保存')
 }
@@ -166,12 +174,25 @@ onMounted(() => {
       </section>
 
       <section class="block">
-        <h3 class="block-h">提醒时刻</h3>
+        <h3 class="block-h">智教速递推送</h3>
+        <p class="text-mute hint">默认不打扰 · 可选每日固定时刻自动拉取一次,首页/速递页任意位置同步切换</p>
+        <div class="mode-seg">
+          <button class="seg-chip" :class="{ on: feedMode === 'daily' }" @click="feedMode = 'daily'">每日自动</button>
+          <button class="seg-chip" :class="{ on: feedMode === 'off' }" @click="feedMode = 'off'">关闭</button>
+        </div>
+        <div v-if="feedMode === 'daily'" class="row gap-4 wrap" style="margin-top: var(--sp-3)">
+          <label class="time-pick"><span class="tp-lab">推送时刻</span><input type="time" v-model="autoFeedTime" /></label>
+          <span class="text-mute" style="font-size:12px; align-self:center;">远低于该时刻打开应用也会补拉一次</span>
+        </div>
+      </section>
+
+      <section class="block">
+        <h3 class="block-h">PWA 提醒时刻</h3>
+        <p class="text-mute hint">与“智教速递”独立 · 仅用于晨暗两次提醒推送(需授权通知)。</p>
         <div class="row gap-4 wrap">
           <label class="time-pick"><span class="tp-lab">晨</span><input type="time" v-model="morning" /></label>
           <label class="time-pick"><span class="tp-lab">暮</span><input type="time" v-model="evening" /></label>
         </div>
-        <p class="text-mute hint">PWA 通知需要授权(部分设备需安装到桌面后启用)。</p>
       </section>
 
       <section class="block">
@@ -336,6 +357,34 @@ onMounted(() => {
 
 .pill { height: 32px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; }
 .pill.on { background: var(--text-1); color: var(--surface); border-color: var(--text-1); }
+
+/* 推送策略 segmented (与首页/速递同款) */
+.mode-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 2px;
+  gap: 2px;
+}
+.seg-chip {
+  padding: 5px 16px;
+  font-size: 13px;
+  font-family: var(--font-serif);
+  letter-spacing: .08em;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all .15s var(--ease-out);
+}
+.seg-chip:hover { color: var(--text-1); }
+.seg-chip.on {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(168,71,52,.22);
+}
 
 .data-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
 @media (min-width: 540px) { .data-row { grid-template-columns: repeat(4, 1fr); } }
