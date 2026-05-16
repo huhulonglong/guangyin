@@ -13,22 +13,39 @@ export interface RawItem {
   defaultCategory?: 'policy' | 'case' | 'tool' | 'research' | 'opinion'
 }
 
-/** 内置信息源:聚焦 AI × 高校教育 */
+/** 内置信息源:聚焦 AI × 高校教育 (22 条,四大分区均衡)
+ *  失败的源会被 Promise.allSettled 自动跳过,不阻塞其他源
+ */
 export const SOURCES = [
-  // 教育部 / 政策
-  { name: '教育部 · 通知公告',    url: 'https://www.moe.gov.cn/jyb_xwfb/gzdt_gzgg/rss.xml', cat: 'policy'   },
-  // 高校教育报道(36氪 教育)
-  { name: '36氪 · 教育',          url: 'https://www.36kr.com/feed-channel/672',             cat: 'opinion'  },
-  // 机器之心(AI 研究/案例)
-  { name: '机器之心',              url: 'https://www.jiqizhixin.com/rss',                    cat: 'research' },
-  // InfoQ AI
-  { name: 'InfoQ · AI',           url: 'https://www.infoq.cn/feed/topic/76',                cat: 'tool'     },
-  // 量子位
-  { name: '量子位',                url: 'https://www.qbitai.com/feed',                       cat: 'opinion'  },
-  // GitHub Trending (Daily 中文翻译镜像)
-  { name: 'GitHub Trending',      url: 'https://mshibanami.github.io/GitHubTrendingRSS/daily/python.xml', cat: 'tool' },
-  // 高校教学动态
-  { name: '中国教育新闻网',        url: 'http://www.jyb.cn/rss/zgjy.xml',                    cat: 'policy'   }
+  // ============ 官方权威 (policy) ============
+  { name: '教育部 · 通知公告',     url: 'https://www.moe.gov.cn/jyb_xwfb/gzdt_gzgg/rss.xml',                    cat: 'policy'   },
+  { name: '教育部 · 政策文件',     url: 'https://www.moe.gov.cn/jyb_xxgk/moe_1777/moe_1778/rss.xml',           cat: 'policy'   },
+  { name: '中国教育新闻网',          url: 'http://www.jyb.cn/rss/zgjy.xml',                                       cat: 'policy'   },
+  { name: '中国教育报',              url: 'http://paper.jyb.cn/rss/index.xml',                                    cat: 'policy'   },
+  { name: '科技部 · 资讯动态',     url: 'https://www.most.gov.cn/kjbgz/index_rss.xml',                          cat: 'policy'   },
+  { name: 'UNESCO Education',     url: 'https://www.unesco.org/en/articles/feed?topic=education',              cat: 'policy'   },
+
+  // ============ 学术研究 (research) ============
+  { name: '机器之心',               url: 'https://www.jiqizhixin.com/rss',                                       cat: 'research' },
+  { name: 'arXiv · cs.AI',       url: 'http://export.arxiv.org/rss/cs.AI',                                     cat: 'research' },
+  { name: 'arXiv · cs.CY (计算与社会)',url: 'http://export.arxiv.org/rss/cs.CY',                                  cat: 'research' },
+  { name: 'Hugging Face Blog',    url: 'https://huggingface.co/blog/feed.xml',                                  cat: 'research' },
+  { name: 'Google Research Blog', url: 'https://research.google/blog/rss/',                                     cat: 'research' },
+  { name: 'OpenAI Blog',          url: 'https://openai.com/blog/rss.xml',                                       cat: 'research' },
+
+  // ============ 技术社区 (tool) ============
+  { name: 'InfoQ · AI',           url: 'https://www.infoq.cn/feed/topic/76',                                    cat: 'tool'     },
+  { name: 'GitHub Trending',      url: 'https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml',          cat: 'tool'     },
+  { name: 'Hacker News · 首页',  url: 'https://hnrss.org/frontpage',                                           cat: 'tool'     },
+  { name: '阮一峰 · 科技爱好者周刊',url: 'https://www.ruanyifeng.com/blog/atom.xml',                            cat: 'tool'     },
+  { name: 'V2EX · 热议',          url: 'https://www.v2ex.com/index.xml',                                        cat: 'tool'     },
+
+  // ============ 媒体观点 (opinion) ============
+  { name: '36氪 · 教育',           url: 'https://www.36kr.com/feed-channel/672',                                 cat: 'opinion'  },
+  { name: '量子位',                 url: 'https://www.qbitai.com/feed',                                           cat: 'opinion'  },
+  { name: '少数派',                 url: 'https://sspai.com/feed',                                                cat: 'opinion'  },
+  { name: '虎嗅',                   url: 'https://www.huxiu.com/rss/0.xml',                                       cat: 'opinion'  },
+  { name: 'MIT Technology Review',url: 'https://www.technologyreview.com/feed/',                                cat: 'opinion'  }
 ] as const
 
 export async function fetchRSS(url: string, sourceName: string, defaultCategory: any): Promise<RawItem[]> {
