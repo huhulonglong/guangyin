@@ -11,8 +11,8 @@ import { SOURCES, fetchRSS, type RawItem } from './_lib/rss'
 
 export const config = { runtime: 'edge' }
 
-const PROCESS_LIMIT = 42      // AI 加工上限 (28 个源×平均10条 → 关键词过滤后取前 42 条调 AI)
-const RETURN_LIMIT  = 50
+const PROCESS_LIMIT = 60      // AI 加工上限 (47 个源×平均10条 → 关键词过滤后取前 60 条调 AI)
+const RETURN_LIMIT  = 80      // 实际返回上限(客户端分区过滤后不会太拥挤)
 
 const SYSTEM = `你是 AI×高等教育 智能编辑。请为每条资讯输出 JSON,字段:
 - summary: 不超过 50 字的中文摘要,客观、不重复标题

@@ -13,35 +13,47 @@ export interface RawItem {
   defaultCategory?: 'policy' | 'case' | 'tool' | 'research' | 'opinion'
 }
 
-/** 内置信息源:聚焦 AI × 高校教育 (22 条,四大分区均衡)
+/** 内置信息源:聚焦 AI × 高校教育 (47 条,四大分区均衡)
  *  失败的源会被 Promise.allSettled 自动跳过,不阻塞其他源
+ *  RSSHub 公共实例(rsshub.app)间歇限流属正常现象,下次刷新会重试
  */
 export const SOURCES = [
-  // ============ 官方权威 (policy) ============
-  { name: '教育部 · 通知公告',     url: 'https://www.moe.gov.cn/jyb_xwfb/gzdt_gzgg/rss.xml',                    cat: 'policy'   },
-  { name: '教育部 · 政策文件',     url: 'https://www.moe.gov.cn/jyb_xxgk/moe_1777/moe_1778/rss.xml',           cat: 'policy'   },
-  { name: '中国教育新闻网',          url: 'http://www.jyb.cn/rss/zgjy.xml',                                       cat: 'policy'   },
-  { name: '中国教育报',              url: 'http://paper.jyb.cn/rss/index.xml',                                    cat: 'policy'   },
-  { name: '科技部 · 资讯动态',     url: 'https://www.most.gov.cn/kjbgz/index_rss.xml',                          cat: 'policy'   },
-  { name: 'UNESCO Education',     url: 'https://www.unesco.org/en/articles/feed?topic=education',              cat: 'policy'   },
+  // ============ 官方权威 / 高教政策 (policy) ============
+  { name: '教育部 · 通知公告',     url: 'https://www.moe.gov.cn/jyb_xwfb/gzdt_gzgg/rss.xml',                     cat: 'policy'   },
+  { name: '中国教育新闻网',          url: 'http://www.jyb.cn/rss/zgjy.xml',                                        cat: 'policy'   },
+  { name: '中国教育报',              url: 'http://paper.jyb.cn/rss/index.xml',                                     cat: 'policy'   },
+  { name: '中国教育在线',            url: 'https://news.eol.cn/rss.xml',                                           cat: 'policy'   },
+  { name: 'Inside Higher Ed',     url: 'https://www.insidehighered.com/rss.xml',                                cat: 'policy'   },
+  { name: 'EdSurge · 教育科技',     url: 'https://www.edsurge.com/articles_rss',                                  cat: 'policy'   },
+  { name: 'Educause Review',      url: 'https://er.educause.edu/rss',                                           cat: 'policy'   },
+  { name: 'Class Central Report', url: 'https://www.classcentral.com/report/feed/',                             cat: 'policy'   },
 
   // ============ 学术研究 (research) ============
-  { name: '机器之心',               url: 'https://www.jiqizhixin.com/rss',                                       cat: 'research' },
-  { name: 'arXiv · cs.AI',       url: 'http://export.arxiv.org/rss/cs.AI',                                     cat: 'research' },
+  { name: '机器之心',               url: 'https://www.jiqizhixin.com/rss',                                        cat: 'research' },
+  { name: 'arXiv · cs.AI',        url: 'http://export.arxiv.org/rss/cs.AI',                                     cat: 'research' },
+  { name: 'arXiv · cs.CL (计算语言学)',url: 'http://export.arxiv.org/rss/cs.CL',                                  cat: 'research' },
+  { name: 'arXiv · cs.LG (机器学习)',url: 'http://export.arxiv.org/rss/cs.LG',                                     cat: 'research' },
   { name: 'arXiv · cs.CY (计算与社会)',url: 'http://export.arxiv.org/rss/cs.CY',                                  cat: 'research' },
+  { name: 'arXiv · cs.HC (人机交互)',url: 'http://export.arxiv.org/rss/cs.HC',                                     cat: 'research' },
   { name: 'Hugging Face Blog',    url: 'https://huggingface.co/blog/feed.xml',                                  cat: 'research' },
-  { name: 'Google Research Blog', url: 'https://research.google/blog/rss/',                                     cat: 'research' },
-  { name: 'OpenAI Blog',          url: 'https://openai.com/blog/rss.xml',                                       cat: 'research' },
+  { name: 'The Batch · 吴恩达',  url: 'https://www.deeplearning.ai/the-batch/feed/',                           cat: 'research' },
+  { name: "Lil'Log",              url: 'https://lilianweng.github.io/index.xml',                                cat: 'research' },
+  { name: 'Sebastian Raschka',    url: 'https://sebastianraschka.com/rss_feed.xml',                             cat: 'research' },
 
   // ============ 技术社区 (tool) ============
   { name: 'InfoQ · AI',           url: 'https://www.infoq.cn/feed/topic/76',                                    cat: 'tool'     },
   { name: 'GitHub Trending',      url: 'https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml',          cat: 'tool'     },
   { name: 'Hacker News · 首页',  url: 'https://hnrss.org/frontpage',                                           cat: 'tool'     },
-  { name: '阮一峰 · 科技爱好者周刊',url: 'https://www.ruanyifeng.com/blog/atom.xml',                            cat: 'tool'     },
+  { name: '阮一峰 · 科技周刊',  url: 'https://www.ruanyifeng.com/blog/atom.xml',                              cat: 'tool'     },
   { name: 'V2EX · 热议',          url: 'https://www.v2ex.com/index.xml',                                        cat: 'tool'     },
-  // 哔哩哔哩 (走 RSSHub 公共实例转接,应用侧不需翻墙)
-  { name: 'B站 · 知识区热门',     url: 'https://rsshub.app/bilibili/partion/36',                                cat: 'tool'     },
+  { name: 'B站 · 知识区',         url: 'https://rsshub.app/bilibili/partion/36',                                cat: 'tool'     },
   { name: 'B站 · 科技数码',       url: 'https://rsshub.app/bilibili/partion/188',                               cat: 'tool'     },
+  { name: '阿里云开发者社区',      url: 'https://developer.aliyun.com/rss/all',                                  cat: 'tool'     },
+  { name: '开源中国 · 资讯',     url: 'https://www.oschina.net/news/rss',                                      cat: 'tool'     },
+  { name: 'SegmentFault 思否',     url: 'https://segmentfault.com/feeds',                                        cat: 'tool'     },
+  { name: '廖雪峰',                url: 'https://www.liaoxuefeng.com/feed',                                      cat: 'tool'     },
+  { name: '张鑫旭 · 前端',         url: 'https://www.zhangxinxu.com/wordpress/feed/',                            cat: 'tool'     },
+  { name: 'CSDN · 人工智能',       url: 'https://blog.csdn.net/Blog/Articles/Type/AI/feed.xml',                  cat: 'tool'     },
 
   // ============ 媒体观点 (opinion) ============
   { name: '36氪 · 教育',           url: 'https://www.36kr.com/feed-channel/672',                                 cat: 'opinion'  },
@@ -50,9 +62,17 @@ export const SOURCES = [
   { name: '虎嗅',                   url: 'https://www.huxiu.com/rss/0.xml',                                       cat: 'opinion'  },
   { name: '知乎日报',               url: 'https://daily.zhihu.com/rss',                                           cat: 'opinion'  },
   { name: '钛媒体',                 url: 'https://www.tmtpost.com/rss.xml',                                       cat: 'opinion'  },
-  // 小红书 (RSSHub 转接,实验性:小红书反爬严,可能间歇失败)
+  { name: '极客公园',               url: 'https://www.geekpark.net/rss',                                          cat: 'opinion'  },
+  { name: '爱范儿',                 url: 'https://www.ifanr.com/feed',                                            cat: 'opinion'  },
+  { name: '雷锋网',                 url: 'https://www.leiphone.com/feed',                                         cat: 'opinion'  },
+  { name: 'PingWest 品玩',          url: 'https://www.pingwest.com/feed',                                         cat: 'opinion'  },
+  { name: 'cnBeta',                url: 'https://m.cnbeta.com/wap/rss.xml',                                      cat: 'opinion'  },
   { name: '小红书 · 探索',         url: 'https://rsshub.app/xiaohongshu/discovery',                              cat: 'opinion'  },
-  { name: 'MIT Technology Review',url: 'https://www.technologyreview.com/feed/',                                cat: 'opinion'  }
+  { name: 'MIT Technology Review',url: 'https://www.technologyreview.com/feed/',                                cat: 'opinion'  },
+  { name: 'The Verge · AI',       url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml',     cat: 'opinion'  },
+  { name: 'Wired',                url: 'https://www.wired.com/feed/rss',                                        cat: 'opinion'  },
+  { name: 'VentureBeat · AI',     url: 'https://venturebeat.com/category/ai/feed/',                             cat: 'opinion'  },
+  { name: 'TechCrunch · AI',      url: 'https://techcrunch.com/category/artificial-intelligence/feed/',         cat: 'opinion'  }
 ] as const
 
 export async function fetchRSS(url: string, sourceName: string, defaultCategory: any): Promise<RawItem[]> {
