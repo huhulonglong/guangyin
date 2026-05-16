@@ -60,7 +60,7 @@ export default async function handler(req: Request) {
         it._userMatched = matched
         return true
       }
-      return isRelevant(text)
+      return isRelevant(it)
     })
     .sort((a, b) => b.publishedAt - a.publishedAt)
     .slice(0, PROCESS_LIMIT)
@@ -117,30 +117,81 @@ export default async function handler(req: Request) {
   })
 }
 
-const KEYWORDS = [
-  // AI / 大模型
-  'AI', '人工智能', '大模型', 'LLM', 'GPT', 'Claude', 'DeepSeek', '通义', '文心', '智谱', 'Gemini', 'Llama',
-  '生成式', 'AIGC', '多模态', '智能体', 'Agent', 'RAG', 'Prompt', '微调', 'Fine-tuning',
-  // 高校 / 教学
-  '教育', '高校', '大学', '学院', '课程', '课堂', '教学', '教师', '学生', '专业', '学科',
-  '思政', '智慧教育', '数字化', '教育信息化', '教学改革', '慕课', 'MOOC', '混合式',
-  '双一流', '新工科', '专业认证', '教学评价', '人才培养', '本科', '研究生', '职教',
-  // 视频 / 社区 / 事件
-  '视频', '教程', '讲解', '分享', '笔记', 'UP主', '博主', 'up', '哔哩哔哩', '小红书', '抖音',
-  '心得', '干货', '硬核', '实践', '复盘', '反思', '探讨', '讨论',
-  '大会', '论坛', '峰会', '研讨会', '年会', '分享会', '主题报告', '嘉宾分享', 'sharing',
-  '新功能', '上线', '发布', '推出', '上新', '升级', 'beta', '公测', '体验', '试用',
-  '学习通', '超星', '雨课堂', '智慧树', '中国MOOC', '中国大学MOOC', '钉钉', '腾讯会议', '企业微信',
-  // 科研 / 论文
-  '科研', '论文', 'paper', 'arXiv', 'NeurIPS', 'ICML', 'ACL', 'CVPR', '高引',
-  // 工具 / 开源
-  'GitHub', '开源', 'Python', 'PyTorch', 'TensorFlow', 'Hugging Face', 'Cursor', 'Copilot'
+/* ============================================================
+ *  严格化过滤策略 (v3)
+ *  原调: 任一词命中即放行 → 奞送严重
+ *  新调:
+ *    1. 黑名单命中 → 直接驳回(招聘/广告/抽奖等)
+ *    2. 强信号词(AI×教育复合词) → 单命中即放行
+ *    3. AI词 + 教育词 双命中 → 放行
+ *    4. AI单命中 + research 类源 → 放行 (arXiv/HF 之类天然对教师有价值)
+ *    5. 教育单命中 + policy 类源 → 放行 (教育部之类天然是教育内容)
+ *    6. 其他单词命中 → 驳回
+ * ============================================================ */
+
+// AI / 技术大类词
+const AI_WORDS = [
+  'ai', '人工智能', '大模型', 'llm', 'gpt', 'claude', 'deepseek',
+  '通义', '文心', '智谱', '豆包', 'gemini', 'llama', 'qwen',
+  '生成式', 'aigc', '多模态', '智能体', 'agent', 'rag',
+  'prompt', '微调', 'fine-tun', '深度学习', '机器学习',
+  'chatgpt', 'sora', 'copilot', 'cursor', 'stable diffusion', 'midjourney',
+  '大语言模型', '开源模型', '推理模型'
 ]
 
-function isRelevant(text: string): boolean {
-  const t = text.toLowerCase()
-  let hit = 0
-  for (const k of KEYWORDS) if (t.includes(k.toLowerCase())) { hit++; if (hit >= 1) return true }
+// 高教 / 教学大类词
+const EDU_WORDS = [
+  '教育', '高校', '大学', '学院', '课程', '课堂', '教学', '教师',
+  '学生', '专业', '学科', '思政', '智慧教育', '教育信息化',
+  '教学改革', '慕课', 'mooc', '混合式教学', '双一流', '新工科',
+  '专业认证', '教学评价', '人才培养', '本科', '研究生', '职教',
+  '学习通', '超星', '雨课堂', '智慧树', '课件', '作业', '考试',
+  '学期', '学校', '教学设计', '教育部'
+]
+
+// 强信号 (AI×教育 复合词 / 会议热点 / 平台新功能) — 单命中即收
+const STRONG_WORDS = [
+  'ai教育', 'ai+教育', 'ai赋能教育', 'aigc教育', '智能教育',
+  '大模型教育', '大模型教学', '智慧课堂', '智能体教育',
+  '教育大模型', 'edtech', '教育科技', '教育智能体',
+  '课堂ai', '教学ai', '智能ai助教', 'ai助手', '护航ai',
+  // 会议 / 事件
+  '教育大会', '教育峰会', 'ai教育论坛', '教育创新峰会',
+  'gai教学', '生成式教育', '数智教育', '泛在学习'
+]
+
+// 黑名单 — 命中即驳回
+const BLACKLIST = [
+  '招聘', '内推', '面试题', '简历', '招生章程',
+  '培训班', '报名入口', '限时优惠', '折扣', '抽奖',
+  '福利社', '补薪', '广告', '推广', '分销', '转发抽奖',
+  '中奖', '红包', '游戏充值', '跨年演唱会', '明星',
+  '星座', '星鲜', '股票涵道', '每日一讯'
+]
+
+function containsAny(text: string, words: string[]): boolean {
+  for (const w of words) if (text.includes(w)) return true
+  return false
+}
+
+function isRelevant(item: { title: string; excerpt?: string; defaultCategory: string }): boolean {
+  const text = (item.title + ' ' + (item.excerpt || '')).toLowerCase()
+
+  // 1. 黑名单手起刀落
+  if (containsAny(text, BLACKLIST)) return false
+
+  // 2. 强信号词 — 单命中即收
+  if (containsAny(text, STRONG_WORDS)) return true
+
+  // 3. 双维词命中判断
+  const hasAI  = containsAny(text, AI_WORDS)
+  const hasEdu = containsAny(text, EDU_WORDS)
+  if (hasAI && hasEdu) return true
+
+  // 4. 源类型优待: research 源只要谈 AI 就收, policy 源只要谈教育就收
+  if (hasAI  && item.defaultCategory === 'research') return true
+  if (hasEdu && item.defaultCategory === 'policy')   return true
+
   return false
 }
 

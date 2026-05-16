@@ -77,7 +77,14 @@ export const SOURCES = [
   { name: '知乎 · 热榜',           url: 'https://rsshub.app/zhihu/hotlist',                                      cat: 'opinion'  },
   { name: '知乎 · 高等教育话题',  url: 'https://rsshub.app/zhihu/topic/19551147',                               cat: 'opinion'  },
   { name: '知乎 · 人工智能话题',  url: 'https://rsshub.app/zhihu/topic/19594415',                               cat: 'opinion'  },
-  { name: '知乎 · 在线教育话题',  url: 'https://rsshub.app/zhihu/topic/19551154',                               cat: 'opinion'  }
+  { name: '知乎 · 在线教育话题',  url: 'https://rsshub.app/zhihu/topic/19551154',                               cat: 'opinion'  },
+  // ········ 🔥 每日热榜 (RSSHub 转接,仅供参考 · 不列主推送) ········
+  { name: '🔥 微博热搜',         url: 'https://rsshub.app/weibo/search/hot',                                   cat: 'opinion'  },
+  { name: '🔥 B站热门',           url: 'https://rsshub.app/bilibili/popular/all',                               cat: 'opinion'  },
+  { name: '🔥 36氪 24h热榜',     url: 'https://rsshub.app/36kr/hot-list',                                      cat: 'opinion'  },
+  { name: '🔥 IT之家 24h',         url: 'https://rsshub.app/ithome/ranking/24h',                                 cat: 'opinion'  },
+  { name: '🔥 百度热搜',         url: 'https://rsshub.app/baidu/realtime',                                     cat: 'opinion'  },
+  { name: '🔥 抖音热搜',         url: 'https://rsshub.app/douyin/hot',                                         cat: 'opinion'  }
 ] as const
 
 export async function fetchRSS(url: string, sourceName: string, defaultCategory: any): Promise<RawItem[]> {

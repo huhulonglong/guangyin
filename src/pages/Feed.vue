@@ -74,6 +74,95 @@ function tapPreset(p: string) {
   persistKeywords(next)
 }
 
+/* ============ 兴趣探索向导 (4 步) ============ */
+const quizMode = ref(false)
+const quizStep = ref(0)
+const quizAnswers = ref<{ q1: string[]; q2: string[]; q3: string[]; q4: string }>({
+  q1: [], q2: [], q3: [], q4: ''
+})
+const quizResult = ref<string[]>([])
+
+const QUIZ_Q1 = ['科技产品','商业财经','行业政策','心理与成长','学术前沿','教育创新','数字工具','文学艺术','设计美学','健康运动','父母掌控','技术伦理']
+const QUIZ_Q2 = ['大模型应用','多模态','智能体Agent','Prompt工程','开源模型','AI编程','AI商业化','AI伦理与政策','具身智能','微调部署']
+const QUIZ_Q3 = ['教学法创新','数字化平台','课程改革','学生评价','高校政策','职业教育','学术科研','教师发展','AI+学科融合','思政与课程价值']
+
+// 映射表: 每个选项 → 具体推荐关键词 (深入 1-2 层)
+const Q_MAP: Record<string, string[]> = {
+  // Q1
+  '科技产品': ['新品发布','智能硬件','芯片','消费电子'],
+  '商业财经': ['创业融资','财报','IPO','AI商业化'],
+  '行业政策': ['监管','合规','行业规划'],
+  '心理与成长': ['认知科学','元认知','心理学','自律'],
+  '学术前沿': ['顶会','论文解读','研究突破','arXiv','NeurIPS'],
+  '教育创新': ['翻转课堂','PBL','项目式学习','探究式'],
+  '数字工具': ['Notion','Obsidian','生产力工具','笔记软件'],
+  '文学艺术': ['诗歌','文学评论','艺术史'],
+  '设计美学': ['UI设计','排版','中式美学'],
+  '健康运动': ['运动科学','睡眠','冥想'],
+  '父母掌控': ['家庭教育','亲子沟通','青少年心理'],
+  '技术伦理': ['AI伦理','数据隐私','技术反思'],
+  // Q2
+  '大模型应用': ['大模型应用','行业落地','大模型部署'],
+  '多模态': ['多模态','视频生成','语音','图文'],
+  '智能体Agent': ['Agent','智能体','工作流','工具调用'],
+  'Prompt工程': ['Prompt','提示词工程','提示词'],
+  '开源模型': ['开源大模型','Hugging Face','Llama','Qwen'],
+  'AI编程': ['Cursor','Copilot','Devin','AI编程','辅助编程'],
+  'AI商业化': ['AI创业','AI落地','降本增效'],
+  'AI伦理与政策': ['AI监管','AI伦理','数据隐私'],
+  '具身智能': ['具身智能','机器人','世界模型'],
+  '微调部署': ['微调','LoRA','本地部署','推理优化'],
+  // Q3
+  '教学法创新': ['翻转课堂','PBL','项目式','混合式教学'],
+  '数字化平台': ['学习通','雨课堂','SPOC','智慧教室','超星'],
+  '课程改革': ['课程改革','一流课程','课程思政'],
+  '学生评价': ['增值评价','过程评价','学情分析'],
+  '高校政策': ['教育部','双一流','本科评估','专业认证'],
+  '职业教育': ['职教','产教融合','校企合作'],
+  '学术科研': ['arXiv','论文','科研','基金','顶会'],
+  '教师发展': ['教师发展','名师','教学能力','教学竞赛'],
+  'AI+学科融合': ['AI+教学','AI助教','AI数学','AI写作'],
+  '思政与课程价值': ['课程思政','价值观','意识形态']
+}
+
+function startQuiz() {
+  quizMode.value = true
+  quizStep.value = 0
+  quizAnswers.value = { q1: [], q2: [], q3: [], q4: '' }
+  quizResult.value = []
+}
+function cancelQuiz() { quizMode.value = false }
+function toggleQ(key: 'q1' | 'q2' | 'q3', val: string) {
+  const arr = quizAnswers.value[key]
+  const i = arr.indexOf(val)
+  if (i >= 0) arr.splice(i, 1)
+  else arr.push(val)
+}
+function quizNext() { quizStep.value++ }
+function quizPrev() { if (quizStep.value > 0) quizStep.value-- }
+function finishQuiz() {
+  const set = new Set<string>()
+  for (const a of [...quizAnswers.value.q1, ...quizAnswers.value.q2, ...quizAnswers.value.q3]) {
+    for (const k of (Q_MAP[a] || [])) set.add(k)
+  }
+  for (const k of quizAnswers.value.q4.split(/[,，\s]+/)) {
+    if (k.trim()) set.add(k.trim())
+  }
+  quizResult.value = Array.from(set).slice(0, 16)
+  quizStep.value = 4
+}
+function toggleResultPick(k: string) {
+  const i = quizResult.value.indexOf(k)
+  if (i >= 0) quizResult.value.splice(i, 1)
+  else quizResult.value.push(k)
+}
+async function acceptQuizResult() {
+  const next = Array.from(new Set([...userKeywords.value, ...quizResult.value])).slice(0, 30)
+  userKeywords.value = next
+  await persistKeywords(next)
+  quizMode.value = false
+}
+
 /* ============ 列表过滤 ============ */
 const list = computed(() => {
   let arr = feed.todayList
@@ -137,36 +226,109 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
             <button class="x" @click="kwOpen = false">×</button>
           </div>
 
-          <div class="kw-input-row">
-            <input v-model="kwInput"
-                   placeholder="如:AI+教育大会  学习通新功能  数字化教学心得"
-                   @keyup.enter="addKeyword" />
-            <button class="kw-add" @click="addKeyword" :disabled="!kwInput.trim()">＋</button>
-          </div>
+          <!-- 正常态 -->
+          <template v-if="!quizMode">
+            <div class="kw-input-row">
+              <input v-model="kwInput"
+                     placeholder="如:AI+教育大会  学习通新功能  数字化教学心得"
+                     @keyup.enter="addKeyword" />
+              <button class="kw-add" @click="addKeyword" :disabled="!kwInput.trim()">＋</button>
+            </div>
 
-          <div class="kw-chips" v-if="userKeywords.length">
-            <span v-for="k in userKeywords" :key="k" class="kw-chip">
-              <span>{{ k }}</span>
-              <button @click="removeKeyword(k)">×</button>
-            </span>
-          </div>
-          <div v-else class="kw-empty">尚无关键词 · 试试下方推荐</div>
+            <div class="kw-chips" v-if="userKeywords.length">
+              <span v-for="k in userKeywords" :key="k" class="kw-chip">
+                <span>{{ k }}</span>
+                <button @click="removeKeyword(k)">×</button>
+              </span>
+            </div>
+            <div v-else class="kw-empty">尚无关键词 · 试试下方推荐 或 <b>✨ 兴趣探索</b></div>
 
-          <div class="kw-preset">
-            <span class="kw-pre-lab">推荐</span>
-            <button v-for="p in PRESET" :key="p"
-                    class="kw-pre-chip"
-                    :class="{ on: userKeywords.includes(p) }"
-                    @click="tapPreset(p)">{{ p }}</button>
-          </div>
+            <div class="kw-preset">
+              <span class="kw-pre-lab">推荐</span>
+              <button v-for="p in PRESET" :key="p"
+                      class="kw-pre-chip"
+                      :class="{ on: userKeywords.includes(p) }"
+                      @click="tapPreset(p)">{{ p }}</button>
+            </div>
 
-          <div class="kw-actions">
-            <span class="kw-stat" v-if="matchedCount">本次命中 <b>{{ matchedCount }}</b> 条已置顶</span>
-            <span class="kw-stat dim" v-else>下次刷新会按你的关键词收录并置顶</span>
-            <button class="kw-apply" @click="applyAndRefresh" :disabled="feed.loading">
-              {{ feed.loading ? '抓取中…' : '应用并刷新' }}
-            </button>
-          </div>
+            <div class="kw-actions">
+              <span class="kw-stat" v-if="matchedCount">本次命中 <b>{{ matchedCount }}</b> 条已置顶</span>
+              <span class="kw-stat dim" v-else>下次刷新会按你的关键词收录并置顶</span>
+              <div class="kw-btns">
+                <button class="kw-quiz" @click="startQuiz">✨ 兴趣探索</button>
+                <button class="kw-apply" @click="applyAndRefresh" :disabled="feed.loading">
+                  {{ feed.loading ? '抓取中…' : '应用并刷新' }}
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 兴趣探索向导态 -->
+          <template v-else>
+            <div class="quiz-progress">
+              <span>第 {{ Math.min(quizStep + 1, 4) }} / 4 步</span>
+              <span class="quiz-dots">
+                <i v-for="i in 4" :key="i" :class="{ on: quizStep >= i - 1, done: quizStep > i - 1 || quizStep === 4 }"></i>
+              </span>
+            </div>
+
+            <div v-if="quizStep === 0" class="quiz-step">
+              <h4>你除了 AI+教育,最近常关心哪些领域?</h4>
+              <p class="quiz-hint">多选 · 选 2-4 项最佳</p>
+              <div class="quiz-chips">
+                <button v-for="o in QUIZ_Q1" :key="o"
+                        :class="['qchip', { on: quizAnswers.q1.includes(o) }]"
+                        @click="toggleQ('q1', o)">{{ o }}</button>
+              </div>
+            </div>
+
+            <div v-else-if="quizStep === 1" class="quiz-step">
+              <h4>在 AI 领域,你最想跟进哪个方向?</h4>
+              <p class="quiz-hint">多选 · 不选也可</p>
+              <div class="quiz-chips">
+                <button v-for="o in QUIZ_Q2" :key="o"
+                        :class="['qchip', { on: quizAnswers.q2.includes(o) }]"
+                        @click="toggleQ('q2', o)">{{ o }}</button>
+              </div>
+            </div>
+
+            <div v-else-if="quizStep === 2" class="quiz-step">
+              <h4>在教学/高校话题上,你最在意哪些?</h4>
+              <p class="quiz-hint">多选 · 不选也可</p>
+              <div class="quiz-chips">
+                <button v-for="o in QUIZ_Q3" :key="o"
+                        :class="['qchip', { on: quizAnswers.q3.includes(o) }]"
+                        @click="toggleQ('q3', o)">{{ o }}</button>
+              </div>
+            </div>
+
+            <div v-else-if="quizStep === 3" class="quiz-step">
+              <h4>最近有没有某个具体话题、代号、人名让你迫切想追?</h4>
+              <p class="quiz-hint">选填 · 逗号或空格分隔 · 如:大学生心理, AI 数学辅导, 本地大模型</p>
+              <textarea class="quiz-textarea" v-model="quizAnswers.q4"
+                        placeholder="输一入 1-3 个话题即可。留空也能生成。"></textarea>
+            </div>
+
+            <div v-else-if="quizStep === 4" class="quiz-step">
+              <h4 v-if="quizResult.length">根据你的选择,推荐订阅这 {{ quizResult.length }} 个关键词</h4>
+              <h4 v-else>还没选什么。返回上一步选几个吧</h4>
+              <p class="quiz-hint" v-if="quizResult.length">点击可移除你不要的 · 确定后一键加入</p>
+              <div class="quiz-chips" v-if="quizResult.length">
+                <button v-for="k in quizResult" :key="k"
+                        class="qchip on result"
+                        @click="toggleResultPick(k)">{{ k }} ×</button>
+              </div>
+            </div>
+
+            <div class="quiz-nav">
+              <button class="quiz-ghost" @click="cancelQuiz">取消</button>
+              <button class="quiz-ghost" v-if="quizStep > 0 && quizStep < 4" @click="quizPrev">上一步</button>
+              <button class="quiz-ghost" v-else-if="quizStep === 4" @click="quizPrev">重选</button>
+              <button class="quiz-prim" v-if="quizStep < 3" @click="quizNext">下一步</button>
+              <button class="quiz-prim" v-else-if="quizStep === 3" @click="finishQuiz">生成推荐</button>
+              <button class="quiz-prim" v-else-if="quizStep === 4 && quizResult.length" @click="acceptQuizResult">加入这 {{ quizResult.length }} 个词</button>
+            </div>
+          </template>
         </section>
       </transition>
 
@@ -324,6 +486,90 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
 }
 .kw-apply:hover:not(:disabled) { background: var(--accent); }
 .kw-apply:disabled { opacity: .5; cursor: not-allowed; }
+.kw-btns { display: flex; gap: 8px; align-items: center; }
+.kw-quiz {
+  background: transparent;
+  color: var(--accent);
+  border: 1px dashed var(--accent);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+  letter-spacing: .04em;
+  transition: all .2s;
+}
+.kw-quiz:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+/* 兴趣探索向导 */
+.quiz-progress {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; color: var(--ink-3); margin-bottom: 12px;
+  padding-bottom: 10px; border-bottom: 1px dashed var(--border-soft);
+}
+.quiz-dots { display: inline-flex; gap: 5px; }
+.quiz-dots i {
+  display: block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--border); transition: all .2s;
+}
+.quiz-dots i.on { background: var(--accent); transform: scale(1.2); }
+.quiz-dots i.done { background: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
+.quiz-step { padding: 4px 0 6px; }
+.quiz-step h4 {
+  font-size: 15px; font-weight: 600; color: var(--ink-1);
+  margin: 0 0 4px; letter-spacing: .02em; line-height: 1.5;
+}
+.quiz-hint { font-size: 12px; color: var(--ink-3); margin: 0 0 14px; }
+.quiz-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.qchip {
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all .15s;
+  letter-spacing: .02em;
+}
+.qchip:hover { border-color: var(--accent); }
+.qchip.on {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.qchip.on.result { padding-right: 10px; }
+.quiz-textarea {
+  width: 100%; min-height: 76px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+  color: var(--ink-1);
+}
+.quiz-textarea:focus { outline: none; border-color: var(--accent); }
+.quiz-nav {
+  display: flex; gap: 8px; justify-content: flex-end;
+  padding-top: 10px; border-top: 1px dashed var(--border-soft);
+}
+.quiz-ghost {
+  background: transparent; color: var(--ink-3);
+  border: 1px solid var(--border);
+  padding: 7px 14px; border-radius: 8px; font-size: 12px;
+  cursor: pointer; transition: all .15s;
+}
+.quiz-ghost:hover { color: var(--ink-1); border-color: var(--ink-3); }
+.quiz-prim {
+  background: var(--accent); color: #fff; border: none;
+  padding: 7px 16px; border-radius: 8px; font-size: 12px;
+  cursor: pointer; letter-spacing: .05em;
+  box-shadow: 0 2px 8px rgba(168,71,52,.22);
+  transition: all .15s;
+}
+.quiz-prim:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(168,71,52,.32); }
 
 .kwdrawer-enter-active, .kwdrawer-leave-active { transition: all .25s ease; }
 .kwdrawer-enter-from, .kwdrawer-leave-to { opacity: 0; transform: translateY(-8px); max-height: 0 !important; }
