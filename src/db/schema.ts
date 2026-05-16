@@ -66,6 +66,8 @@ export interface FeedItem {
   topReason?: string
   /** 用户备注 */
   note?: string
+  /** 命中的用户自定义关键词 (后端返回) */
+  matchedKeywords?: string[]
 }
 
 export interface Inspiration {

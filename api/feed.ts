@@ -26,6 +26,13 @@ export default async function handler(req: Request) {
   const url = new URL(req.url)
   const force = url.searchParams.get('force') === '1'
 
+  // 用户自定义关键词(逗号分隔,最多 20 个)
+  const userKws = (url.searchParams.get('keywords') || '')
+    .split(/[,，\s]+/)
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 20)
+
   // 1. 并行抓 RSS
   const all: RawItem[] = []
   const settled = await Promise.allSettled(
@@ -45,8 +52,16 @@ export default async function handler(req: Request) {
       seen.add(it.id)
       return it.publishedAt >= cut
     })
-    // 关键词过滤(教育/AI 相关)
-    .filter(it => isRelevant(it.title + ' ' + (it.excerpt || '')))
+    // 关键词过滤: 命中用户自定义关键词 绝对优先(绕过通用过滤) → 打 _userMatched 标记
+    .filter((it: any) => {
+      const text = (it.title + ' ' + (it.excerpt || '')).toLowerCase()
+      const matched = userKws.filter(k => text.includes(k))
+      if (matched.length) {
+        it._userMatched = matched
+        return true
+      }
+      return isRelevant(text)
+    })
     .sort((a, b) => b.publishedAt - a.publishedAt)
     .slice(0, PROCESS_LIMIT)
 
@@ -73,9 +88,11 @@ export default async function handler(req: Request) {
     }
   }
 
-  // 4. 合并 (即使 AI 失败也兜底返回原始数据)
-  const items = fresh.map((it, i) => {
+  // 4. 合并 (即使 AI 失败也兑底返回原始数据); 命中用户关键词的东西分数 +3 置顶
+  const items = fresh.map((it: any, i) => {
     const ai = processed[i] || {}
+    const userMatched: string[] = it._userMatched || []
+    const baseScore = Number(ai.score) || 6
     return {
       id: it.id,
       title: it.title,
@@ -83,11 +100,12 @@ export default async function handler(req: Request) {
       url: it.url,
       source: it.source,
       category: normCategory(ai.category || it.defaultCategory),
-      score: Number(ai.score) || 6,
+      score: Math.min(10, baseScore + (userMatched.length ? 3 : 0)),
       tags: Array.isArray(ai.tags) ? ai.tags.slice(0, 4).map(String) : [],
       publishedAt: it.publishedAt,
       fetchedAt: Date.now(),
-      topReason: String(ai.topReason || '').slice(0, 40)
+      topReason: String(ai.topReason || '').slice(0, 40),
+      matchedKeywords: userMatched
     }
   })
 

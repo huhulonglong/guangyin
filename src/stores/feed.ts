@@ -22,7 +22,14 @@ export const useFeedStore = defineStore('feed', () => {
     loading.value = true
     error.value = ''
     try {
-      const url = force ? '/api/feed?force=1' : '/api/feed'
+      // 读用户自定义关键词拼到 query
+      const settings = await db.settings.get('singleton')
+      const userKws = (settings?.keywords || []).filter(Boolean).join(',')
+      const params = new URLSearchParams()
+      if (force) params.set('force', '1')
+      if (userKws) params.set('keywords', userKws)
+      const qs = params.toString()
+      const url = qs ? `/api/feed?${qs}` : '/api/feed'
       const res = await fetch(url, { method: 'GET' })
       if (!res.ok) throw new Error(`抓取失败 (${res.status})`)
       const data = await res.json() as { items: FeedItem[]; fetchedAt: number }

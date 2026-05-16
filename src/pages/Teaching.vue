@@ -196,20 +196,46 @@ function formText(f: string) {
     <!-- ============ 新建课程对话框 ============ -->
     <div v-if="showAddCourse" class="dlg" @click.self="showAddCourse=false">
       <div class="dlg-card">
-        <h3>新课程</h3>
-        <label>课程名 <input v-model="newCourse.name" placeholder="如:移动应用开发" /></label>
-        <div class="row">
-          <label>学期 <input v-model="newCourse.semester" /></label>
-          <label>班级 <input v-model="newCourse.klass" placeholder="如:232 物联" /></label>
+        <div class="dlg-header">
+          <span class="seal-stamp">课</span>
+          <div class="dh-text">
+            <h3>新课程</h3>
+            <p class="sub">建立本学期课程档案 · 自动生成周记</p>
+          </div>
         </div>
-        <div class="row">
-          <label>学时 <input v-model.number="newCourse.hours" type="number" /></label>
-          <label>学生数 <input v-model.number="newCourse.studentCount" type="number" /></label>
-          <label>周数 <input v-model.number="newCourse.totalWeeks" type="number" /></label>
+        <div class="dlg-body">
+          <div class="field">
+            <label>课程名</label>
+            <input v-model="newCourse.name" placeholder="如:移动应用开发" />
+          </div>
+          <div class="field-grid g2">
+            <div class="field">
+              <label>学期</label>
+              <input v-model="newCourse.semester" />
+            </div>
+            <div class="field">
+              <label>班级</label>
+              <input v-model="newCourse.klass" placeholder="如:232 物联" />
+            </div>
+          </div>
+          <div class="field-grid g3">
+            <div class="field">
+              <label>学时</label>
+              <input v-model.number="newCourse.hours" type="number" />
+            </div>
+            <div class="field">
+              <label>学生数</label>
+              <input v-model.number="newCourse.studentCount" type="number" />
+            </div>
+            <div class="field">
+              <label>周数</label>
+              <input v-model.number="newCourse.totalWeeks" type="number" />
+            </div>
+          </div>
         </div>
         <div class="dlg-act">
           <button class="ghost" @click="showAddCourse=false">取消</button>
-          <button class="primary" @click="submitCourse">建立</button>
+          <button class="primary" @click="submitCourse">立 　 档</button>
         </div>
       </div>
     </div>
@@ -217,30 +243,49 @@ function formText(f: string) {
     <!-- ============ 新建大赛对话框 ============ -->
     <div v-if="showAddContest" class="dlg" @click.self="showAddContest=false">
       <div class="dlg-card">
-        <h3>立大赛</h3>
-        <label>大赛名 <input v-model="newContest.name" placeholder="如:大唐杯 / 数学建模国赛" /></label>
-        <div class="row">
-          <label>形式
-            <select v-model="newContest.form">
-              <option value="team">团体</option>
-              <option value="individual">个人</option>
-              <option value="mixed">混合</option>
-            </select>
-          </label>
-          <label>级别
-            <select v-model="newContest.level">
-              <option value="school">校级</option>
-              <option value="province">省级</option>
-              <option value="national">国家级</option>
-              <option value="international">国际</option>
-            </select>
-          </label>
+        <div class="dlg-header">
+          <span class="seal-stamp ink-2">赛</span>
+          <div class="dh-text">
+            <h3>立大赛</h3>
+            <p class="sub">为这项赛事建档 · 以后年年建届、继承资产与经验</p>
+          </div>
         </div>
-        <label>举办时段 <input v-model="newContest.schedule" placeholder="如:每年 3-5 月" /></label>
-        <label>简介 <textarea v-model="newContest.intro" rows="2" placeholder="一句话说明" /></label>
+        <div class="dlg-body">
+          <div class="field">
+            <label>大赛名</label>
+            <input v-model="newContest.name" placeholder="如:大唐杯 / 数学建模国赛" />
+          </div>
+          <div class="field-grid g2">
+            <div class="field">
+              <label>形式</label>
+              <select v-model="newContest.form">
+                <option value="team">团体</option>
+                <option value="individual">个人</option>
+                <option value="mixed">混合</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>级别</label>
+              <select v-model="newContest.level">
+                <option value="school">校级</option>
+                <option value="province">省级</option>
+                <option value="national">国家级</option>
+                <option value="international">国际</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>举办时段</label>
+            <input v-model="newContest.schedule" placeholder="如:每年 3-5 月" />
+          </div>
+          <div class="field">
+            <label>简介</label>
+            <textarea v-model="newContest.intro" rows="2" placeholder="一句话说明" />
+          </div>
+        </div>
         <div class="dlg-act">
           <button class="ghost" @click="showAddContest=false">取消</button>
-          <button class="primary" @click="submitContest">立档案</button>
+          <button class="primary" @click="submitContest">立 　 档</button>
         </div>
       </div>
     </div>
@@ -376,41 +421,101 @@ function formText(f: string) {
 
 /* dialog */
 .dlg {
-  position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100;
+  position: fixed; inset: 0; background: rgba(20,16,12,.55); z-index: 100;
   display: flex; align-items: center; justify-content: center;
   padding: var(--gap-3);
+  backdrop-filter: blur(4px);
+  animation: dlg-fade .2s ease;
 }
+@keyframes dlg-fade { from { opacity: 0 } to { opacity: 1 } }
 .dlg-card {
-  background: var(--surface); border-radius: var(--radius-3);
-  padding: var(--gap-4); max-width: 420px; width: 100%;
+  background: var(--surface); border-radius: 18px;
+  padding: 0; max-width: 460px; width: 100%;
+  box-shadow: 0 24px 80px rgba(0,0,0,.22), 0 0 0 1px var(--border-soft);
+  position: relative; overflow: hidden;
+  animation: dlg-pop .25s cubic-bezier(.2,.8,.2,1);
 }
+@keyframes dlg-pop { from { opacity: 0; transform: translateY(12px) scale(.96) } to { opacity: 1; transform: none } }
+.dlg-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent) 60%, transparent);
+}
+.dlg-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px dashed var(--border-soft);
+}
+.seal-stamp {
+  width: 46px; height: 46px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff;
+  font-family: var(--font-serif); font-size: 22px; font-weight: 600;
+  border-radius: 8px;
+  transform: rotate(-3deg);
+  box-shadow: 0 4px 14px rgba(168,71,52,.28);
+  letter-spacing: 0;
+}
+.seal-stamp.ink-2 { background: #6b4f3a; box-shadow: 0 4px 14px rgba(107,79,58,.3); }
+.dh-text { flex: 1; }
 .dlg-card h3 {
-  margin: 0 0 var(--gap-3); font-family: var(--font-serif);
-  font-size: 20px; letter-spacing: .08em;
+  margin: 0 0 3px;
+  font-family: var(--font-serif); font-size: 21px; letter-spacing: .12em;
+  color: var(--text-1);
 }
-.dlg-card label {
-  display: block; margin-bottom: var(--gap-2);
-  font-size: var(--fs-xs); color: var(--text-3); letter-spacing: .1em;
+.sub { margin: 0; font-size: 12px; color: var(--text-3); letter-spacing: .04em; line-height: 1.5; }
+
+.dlg-body {
+  padding: 20px 24px 8px;
+  display: flex; flex-direction: column; gap: 16px;
 }
-.dlg-card input, .dlg-card select, .dlg-card textarea {
-  width: 100%; box-sizing: border-box; margin-top: 4px;
-  padding: 8px 10px; border: 1px solid var(--border);
-  border-radius: var(--radius-1); background: var(--bg);
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label {
+  font-size: 11px; color: var(--text-3); letter-spacing: .18em;
+  font-family: var(--font-serif); font-weight: 600;
+  text-transform: uppercase;
+}
+.field input, .field select, .field textarea {
+  width: 100%; box-sizing: border-box;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
   font-size: 15px; color: var(--text-1);
+  font-family: inherit;
+  transition: border-color var(--dur-1);
+  outline: none;
+  resize: vertical;
 }
-.row { display: flex; gap: var(--gap-2); }
-.row label { flex: 1; }
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-bottom-color: var(--accent);
+  border-bottom-width: 2px;
+}
+.field select { appearance: none; background: transparent; cursor: pointer; }
+.field-grid { display: grid; gap: 16px; }
+.field-grid.g2 { grid-template-columns: 1fr 1fr; }
+.field-grid.g3 { grid-template-columns: repeat(3, 1fr); }
+
 .dlg-act {
-  display: flex; gap: var(--gap-2); justify-content: flex-end;
-  margin-top: var(--gap-3);
+  display: flex; gap: 10px; justify-content: flex-end;
+  padding: 16px 24px 22px;
+  margin-top: 8px;
+  border-top: 1px dashed var(--border-soft);
 }
 .dlg-act .primary {
-  background: var(--text-1); color: var(--surface); border: none;
-  padding: 8px 18px; border-radius: 999px; font-family: var(--font-serif);
-  letter-spacing: .15em;
+  background: var(--accent); color: #fff; border: none;
+  padding: 9px 22px; border-radius: 999px;
+  font-family: var(--font-serif); letter-spacing: .25em; font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(168,71,52,.28);
+  transition: all var(--dur-1);
 }
+.dlg-act .primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(168,71,52,.4); }
+.dlg-act .primary:active { transform: translateY(0); }
 .dlg-act .ghost {
   background: transparent; color: var(--text-2); border: 1px solid var(--border);
-  padding: 7px 16px; border-radius: 999px;
+  padding: 8px 18px; border-radius: 999px;
+  font-family: var(--font-serif); letter-spacing: .15em; font-size: 13px;
+  cursor: pointer; transition: all var(--dur-1);
 }
+.dlg-act .ghost:hover { border-color: var(--text-2); color: var(--text-1); }
 </style>
