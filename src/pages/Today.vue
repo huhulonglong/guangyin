@@ -39,14 +39,33 @@ async function toggleTask(id: number) {
   else await tasks.complete(id)
 }
 
-async function refreshFeed() { await feed.refresh() }
+async function refreshFeed() { await feed.refresh(true) }
 const lastFetchLabel = computed(() => {
   const t = settings.data.lastFetchedAt || feed.lastFetchedAt
   return t ? `更新于 ${dayjs(t).format('M月D日 HH:mm')}` : '尚未抓取'
 })
 
-onMounted(() => {
-  if (feed.items.length === 0) feed.refresh()
+// 推送模式 — 默认 off (完全由用户主动控制)
+const feedMode = computed(() => settings.data.autoFeedSchedule || 'off')
+async function setFeedMode(mode: 'off' | 'daily8') {
+  await settings.update({ autoFeedSchedule: mode })
+}
+
+onMounted(async () => {
+  // daily8 模式: 当前 ≥ 今日 8:00 且今日未自动拉过 → 自动刷新
+  const mode = settings.data.autoFeedSchedule || 'off'
+  if (mode === 'daily8') {
+    const today8 = new Date(); today8.setHours(8, 0, 0, 0)
+    const last = settings.data.lastAutoFeedAt || 0
+    if (Date.now() >= today8.getTime() && last < today8.getTime()) {
+      await feed.refresh(true)
+      await settings.update({ lastAutoFeedAt: Date.now() })
+    }
+  }
+  // 默认 off 不自动调接口；仅首次安装空库兑底拉一次
+  if (feed.items.length === 0 && mode === 'daily8') {
+    feed.refresh()
+  }
 })
 </script>
 
@@ -112,8 +131,17 @@ onMounted(() => {
         </div>
         <button class="btn btn--sm btn--ghost"
                 :disabled="feed.loading" @click="refreshFeed">
-          {{ feed.loading ? '抓取中…' : '刷新' }}
+          {{ feed.loading ? '抓取中…' : '▶️ 立即推送' }}
         </button>
+      </div>
+
+      <!-- 推送策略选择 -->
+      <div class="feed-mode-row">
+        <span class="mode-label">推送策略:</span>
+        <button class="mode-chip" :class="{ on: feedMode === 'daily8' }"
+                @click="setFeedMode('daily8')">📅 每日 8 点自动</button>
+        <button class="mode-chip" :class="{ on: feedMode === 'off' }"
+                @click="setFeedMode('off')">⛔ 关闭自动</button>
       </div>
 
       <div v-if="top3Feed.length" class="feed-grid">
@@ -225,4 +253,38 @@ onMounted(() => {
 .link:hover { border-bottom-color: var(--accent); color: var(--accent); }
 
 .bottom-pad { height: var(--sp-10); }
+
+.feed-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 14px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  border: 1px dashed color-mix(in srgb, var(--accent) 22%, var(--border, var(--border-soft)));
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.mode-label {
+  font-size: 12.5px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.mode-chip {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  color: var(--text-1);
+  cursor: pointer;
+  transition: all .15s;
+}
+.mode-chip:hover { border-color: var(--accent); }
+.mode-chip.on {
+  background: linear-gradient(135deg, var(--accent), #6b4f3a);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 2px 6px rgba(168,71,52,.25);
+}
 </style>

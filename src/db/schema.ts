@@ -117,6 +117,10 @@ export interface Settings {
   lastFetchedAt?: number
   /** 字体缩放 */
   fontScale: number
+  /** 推送模式: 'off' = 关闭自动 (默认) / 'daily8' = 每日 8 点打开应用时自动 */
+  autoFeedSchedule?: 'off' | 'daily8'
+  /** 上次自动推送时间戳 (用于判断今日是否已自动拉过) */
+  lastAutoFeedAt?: number
 }
 
 export interface QuoteRecord {

@@ -11,6 +11,23 @@ export interface RawItem {
   publishedAt: number
   excerpt?: string
   defaultCategory?: 'policy' | 'case' | 'tool' | 'research' | 'opinion'
+  region?: 'cn' | 'world'
+}
+
+/** 判断信息源归属: 含 🌍 / 国外主要域名 → world,其余 → cn */
+export function regionOf(name: string, url: string): 'cn' | 'world' {
+  if (name.includes('🌍')) return 'world'
+  const host = url.toLowerCase()
+  const FOREIGN = [
+    'reddit.com', 'hnrss.org', 'arxiv.org', 'huggingface.co',
+    'wired.com', 'techcrunch.com', 'theverge.com', 'venturebeat.com',
+    'a16z.com', 'technologyreview.com', 'classcentral.com', 'educause.edu',
+    'edsurge.com', 'insidehighered.com', 'lilianweng.github.io',
+    'sebastianraschka.com', 'deeplearning.ai', 'producthunt.com',
+    'tldr.tech', 'tldrtech', 'rsshub.app/huggingface', 'rsshub.app/tldrtech'
+  ]
+  for (const d of FOREIGN) if (host.includes(d)) return 'world'
+  return 'cn'
 }
 
 /** 内置信息源:聚焦 AI × 高校教育 (47 条,四大分区均衡)
@@ -104,7 +121,7 @@ export const SOURCES = [
   { name: '🍼 Google News · 准爸爸', url: 'https://news.google.com/rss/search?q=%E5%87%86%E7%88%B8%E7%88%B8&hl=zh-CN&gl=CN&ceid=CN:zh-Hans', cat: 'opinion'  }
 ] as const
 
-export async function fetchRSS(url: string, sourceName: string, defaultCategory: any): Promise<RawItem[]> {
+export async function fetchRSS(url: string, sourceName: string, defaultCategory: any, region: 'cn' | 'world' = 'cn'): Promise<RawItem[]> {
   try {
     const ctrl = new AbortController()
     const t = setTimeout(() => ctrl.abort(), 8000)
@@ -115,14 +132,14 @@ export async function fetchRSS(url: string, sourceName: string, defaultCategory:
     clearTimeout(t)
     if (!r.ok) return []
     const text = await r.text()
-    return parseRSS(text, sourceName, defaultCategory)
+    return parseRSS(text, sourceName, defaultCategory, region)
   } catch {
     return []
   }
 }
 
 /** 极简 RSS / Atom 解析 (容错,不依赖 DOM) */
-export function parseRSS(xml: string, source: string, defaultCategory: any): RawItem[] {
+export function parseRSS(xml: string, source: string, defaultCategory: any, region: 'cn' | 'world' = 'cn'): RawItem[] {
   const items: RawItem[] = []
   // RSS 2.0
   const rssBlocks = xml.match(/<item[\s\S]*?<\/item>/g) || []
@@ -139,7 +156,8 @@ export function parseRSS(xml: string, source: string, defaultCategory: any): Raw
       source,
       publishedAt: parseDate(date),
       excerpt: stripHtml(desc).slice(0, 240),
-      defaultCategory
+      defaultCategory,
+      region
     })
   }
   if (items.length) return items
@@ -158,7 +176,8 @@ export function parseRSS(xml: string, source: string, defaultCategory: any): Raw
       source,
       publishedAt: parseDate(date),
       excerpt: stripHtml(desc).slice(0, 240),
-      defaultCategory
+      defaultCategory,
+      region
     })
   }
   return items

@@ -7,12 +7,16 @@
  * 客户端会做自身的 IndexedDB 去重 / 用户字段保留。
  */
 import { jsonResponse, errorResponse, callDeepSeek, tryParseJSON } from './_lib/deepseek'
-import { SOURCES, fetchRSS, type RawItem } from './_lib/rss'
+import { SOURCES, fetchRSS, regionOf, type RawItem } from './_lib/rss'
 
 export const config = { runtime: 'edge' }
 
-const PROCESS_LIMIT = 70      // AI 加工上限 (57 个源×平均10条 → 关键词过滤后取前 70 条调 AI)
-const RETURN_LIMIT  = 100
+const PROCESS_LIMIT = 70      // AI 加工上限
+const RETURN_LIMIT  = 60      // 返回上限 (从 100 降到 60,精选高分)
+const CN_RATIO      = 0.6     // 国内/国外配额 6:4
+const TIME_WINDOW   = 3 * 24 * 3600 * 1000   // 3 天 (从 7 天收紧)
+const SCORE_GATE    = 6       // 通用阈值: AI 打分 < 6 直接丢
+const SCORE_GATE_KW = 5       // 用户关键词命中可放宽到 5
 
 const SYSTEM = `你是 AI×高等教育 智能编辑。请为每条资讯输出 JSON,字段:
 - summary: 不超过 50 字的中文摘要,客观、不重复标题
@@ -33,20 +37,19 @@ export default async function handler(req: Request) {
     .filter(Boolean)
     .slice(0, 20)
 
-  // 1. 并行抓 RSS
+  // 1. 并行抓 RSS (注入 region 字段)
   const all: RawItem[] = []
   const settled = await Promise.allSettled(
-    SOURCES.map(s => fetchRSS(s.url, s.name, s.cat))
+    SOURCES.map(s => fetchRSS(s.url, s.name, s.cat, regionOf(s.name, s.url)))
   )
   for (const r of settled) {
     if (r.status === 'fulfilled') all.push(...r.value)
   }
 
-  // 2. 去重 + 过滤近 7 天
+  // 2. 去重 + 过滤近 3 天
   const seen = new Set<string>()
-  const SEVEN_DAYS = 7 * 24 * 3600 * 1000
-  const cut = Date.now() - SEVEN_DAYS
-  const fresh = all
+  const cut = Date.now() - TIME_WINDOW
+  const filtered = all
     .filter(it => {
       if (seen.has(it.id)) return false
       seen.add(it.id)
@@ -62,21 +65,36 @@ export default async function handler(req: Request) {
       }
       return isRelevant(it)
     })
-    .sort((a, b) => b.publishedAt - a.publishedAt)
-    .slice(0, PROCESS_LIMIT)
 
-  // 3. 调用 DeepSeek 批量加工
+  // 2.5 【修 Bug】用户关键词命中 → 全部入选,不参与配额裁剪
+  const byTime = (a: RawItem, b: RawItem) => b.publishedAt - a.publishedAt
+  const userMatched = filtered
+    .filter((it: any) => it._userMatched && it._userMatched.length)
+    .sort(byTime)
+    .slice(0, 30)
+  const others = filtered.filter((it: any) => !(it._userMatched && it._userMatched.length))
+  const remainSlots = Math.max(20, PROCESS_LIMIT - userMatched.length)
+  const cnQuota    = Math.floor(remainSlots * CN_RATIO)
+  const worldQuota = remainSlots - cnQuota
+  const cnArr    = others.filter(it => it.region === 'cn').sort(byTime).slice(0, cnQuota)
+  const worldArr = others.filter(it => it.region === 'world').sort(byTime).slice(0, worldQuota)
+  const fresh = [...userMatched, ...cnArr, ...worldArr]
+
+  // 3. 调用 DeepSeek 批量加工 【修 Bug】把用户关键词作为提示注入
   let processed: any[] = []
   const dsKey = ((globalThis as any).process?.env?.DEEPSEEK_API_KEY) ||
                 ((globalThis as any).Deno?.env?.get?.('DEEPSEEK_API_KEY'))
   if (dsKey && fresh.length) {
     try {
+      const userKwHint = userKws.length
+        ? `\n\n【用户兴趣画像】用户特别关注:${userKws.join('、')}\n— 凡涉及任一话题的资讯,score 应额外 +1 到 +2;topReason 中明确点出与哪个关键词的关联。\n— 仅泛泛"AI/教育"而无用户关键词关联的资讯,score 不超过 6。`
+        : ''
       const userBody = fresh.map((it, i) =>
         `[${i + 1}] 标题: ${it.title}\n来源: ${it.source}\n摘要原文: ${it.excerpt || '(无)'}\n类别提示: ${it.defaultCategory}`
       ).join('\n---\n')
       const raw = await callDeepSeek(
         [
-          { role: 'system', content: SYSTEM },
+          { role: 'system', content: SYSTEM + userKwHint },
           { role: 'user',   content: userBody }
         ],
         { temperature: 0.3, maxTokens: 2400, json: true }
@@ -88,32 +106,39 @@ export default async function handler(req: Request) {
     }
   }
 
-  // 4. 合并 (即使 AI 失败也兑底返回原始数据); 命中用户关键词的东西分数 +3 置顶
+  // 4. 合并 (即使 AI 失败也兌底返回原始数据); 命中用户关键词的东西分数 +3 置顶
   const items = fresh.map((it: any, i) => {
     const ai = processed[i] || {}
-    const userMatched: string[] = it._userMatched || []
+    const userMatchedKws: string[] = it._userMatched || []
     const baseScore = Number(ai.score) || 6
     return {
       id: it.id,
       title: it.title,
-      summary: String(ai.summary  || it.excerpt || '').slice(0, 80),
+      summary: String(ai.summary || it.excerpt || '').slice(0, 80),
       url: it.url,
       source: it.source,
       category: normCategory(ai.category || it.defaultCategory),
-      score: Math.min(10, baseScore + (userMatched.length ? 3 : 0)),
+      score: Math.min(10, baseScore + (userMatchedKws.length ? 3 : 0)),
       tags: Array.isArray(ai.tags) ? ai.tags.slice(0, 4).map(String) : [],
       publishedAt: it.publishedAt,
       fetchedAt: Date.now(),
       topReason: String(ai.topReason || '').slice(0, 40),
-      matchedKeywords: userMatched
+      matchedKeywords: userMatchedKws,
+      region: it.region
     }
   })
 
-  items.sort((a, b) => b.score - a.score)
+  // 5. 质量阈值: 用户词命中保留(>=5),其余必须 score>=6
+  const quality = items.filter(it =>
+    (it.matchedKeywords && it.matchedKeywords.length && it.score >= SCORE_GATE_KW) ||
+    it.score >= SCORE_GATE
+  )
+  quality.sort((a, b) => b.score - a.score)
+
   return jsonResponse({
     fetchedAt: Date.now(),
-    count: items.length,
-    items: items.slice(0, RETURN_LIMIT)
+    count: quality.length,
+    items: quality.slice(0, RETURN_LIMIT)
   })
 }
 
