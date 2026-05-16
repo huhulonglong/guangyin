@@ -72,7 +72,12 @@ export const SOURCES = [
   { name: 'The Verge · AI',       url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml',     cat: 'opinion'  },
   { name: 'Wired',                url: 'https://www.wired.com/feed/rss',                                        cat: 'opinion'  },
   { name: 'VentureBeat · AI',     url: 'https://venturebeat.com/category/ai/feed/',                             cat: 'opinion'  },
-  { name: 'TechCrunch · AI',      url: 'https://techcrunch.com/category/artificial-intelligence/feed/',         cat: 'opinion'  }
+  { name: 'TechCrunch · AI',      url: 'https://techcrunch.com/category/artificial-intelligence/feed/',         cat: 'opinion'  },
+  // ········ 知乎话题 / 热榜 (RSSHub 转接,足够足够鲜活的中文讨论) ········
+  { name: '知乎 · 热榜',           url: 'https://rsshub.app/zhihu/hotlist',                                      cat: 'opinion'  },
+  { name: '知乎 · 高等教育话题',  url: 'https://rsshub.app/zhihu/topic/19551147',                               cat: 'opinion'  },
+  { name: '知乎 · 人工智能话题',  url: 'https://rsshub.app/zhihu/topic/19594415',                               cat: 'opinion'  },
+  { name: '知乎 · 在线教育话题',  url: 'https://rsshub.app/zhihu/topic/19551154',                               cat: 'opinion'  }
 ] as const
 
 export async function fetchRSS(url: string, sourceName: string, defaultCategory: any): Promise<RawItem[]> {
