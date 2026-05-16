@@ -66,7 +66,26 @@ const matchedCount = computed(() =>
   feed.todayList.filter(x => x.matchedKeywords && x.matchedKeywords.length).length
 )
 
-const PRESET = ['AI教育','大模型课','智慧课堂','双师课堂','虚拟仿真','慕课','课程改革','学习通','超星','大唐杯']
+const PRESET = [
+  // 教研默认推荐
+  'AI教育','大模型课','智慧课堂','双师课堂','虚拟仿真','慕课','课程改革','学习通','超星','大唐杯',
+  // 你的私人兴趣 (由互动对话得出)
+  'ChatGPT','Claude','Gemini','OpenAI','中美科技','地缘政治','半导体',
+  '网络安全','渗透测试','数学建模','高教社杯',
+  '智慧课程','一流课程','男孩养育','家庭教育'
+]
+
+// 互动话话得出的个人兴趣包 · 一键导入
+const MY_INTEREST = [
+  'ChatGPT','Claude','Gemini','OpenAI','中美科技','地缘政治','半导体',
+  '网络安全','渗透测试','数学建模','高教社杯',
+  '智慧课程','一流课程','男孩养育','家庭教育'
+]
+async function importMyInterest() {
+  const next = Array.from(new Set([...userKeywords.value, ...MY_INTEREST])).slice(0, 30)
+  userKeywords.value = next
+  await persistKeywords(next)
+}
 function tapPreset(p: string) {
   if (userKeywords.value.includes(p)) return
   const next = [...userKeywords.value, p].slice(0, 20)
@@ -245,6 +264,9 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
 
             <div class="kw-preset">
               <span class="kw-pre-lab">推荐</span>
+              <button class="kw-pre-chip kw-import" @click="importMyInterest" title="导入互动话话得出的 15 个私人关键词">
+                🎯 一键导入我的兴趣 (15)
+              </button>
               <button v-for="p in PRESET" :key="p"
                       class="kw-pre-chip"
                       :class="{ on: userKeywords.includes(p) }"
@@ -473,6 +495,20 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
 }
 .kw-pre-chip:hover:not(.on) { border-color: var(--accent); color: var(--accent); }
 .kw-pre-chip.on { background: var(--bg); border-style: solid; color: var(--text-3); cursor: default; opacity: .55; }
+.kw-pre-chip.kw-import {
+  background: linear-gradient(135deg, var(--accent), #6b4f3a);
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  padding: 7px 14px;
+  letter-spacing: .04em;
+  box-shadow: 0 2px 8px rgba(168,71,52,.28);
+  cursor: pointer;
+  opacity: 1;
+  margin-right: 4px;
+  transition: all .2s;
+}
+.kw-pre-chip.kw-import:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(168,71,52,.4); }
 
 .kw-actions { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px dashed var(--border-soft); }
 .kw-stat { font-size: 12px; color: var(--text-2); }
