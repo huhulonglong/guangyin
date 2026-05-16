@@ -97,7 +97,11 @@ export const SOURCES = [
   { name: '🌍 VentureBeat · AI',       url: 'https://venturebeat.com/category/ai/feed/',                              cat: 'opinion'  },
   { name: '🌍 a16z · Blog',            url: 'https://a16z.com/feed/',                                                 cat: 'opinion'  },
   { name: '🌍 HuggingFace · Daily Papers', url: 'https://rsshub.app/huggingface/daily-papers',                       cat: 'research' },
-  { name: '🌍 TLDR Tech Newsletter',     url: 'https://rsshub.app/tldrtech',                                            cat: 'tool'     }
+  { name: '🌍 TLDR Tech Newsletter',     url: 'https://rsshub.app/tldrtech',                                            cat: 'tool'     },
+  // ········ 🍼 育儿 / 准爸爸专区 (补充家庭领域) ········
+  { name: '🍼 知乎 · 育儿话题',     url: 'https://rsshub.app/zhihu/topic/19550874',                                cat: 'opinion'  },
+  { name: '🍼 Google News · 育儿',  url: 'https://news.google.com/rss/search?q=%E8%82%B2%E5%84%BF&hl=zh-CN&gl=CN&ceid=CN:zh-Hans', cat: 'opinion'  },
+  { name: '🍼 Google News · 准爸爸', url: 'https://news.google.com/rss/search?q=%E5%87%86%E7%88%B8%E7%88%B8&hl=zh-CN&gl=CN&ceid=CN:zh-Hans', cat: 'opinion'  }
 ] as const
 
 export async function fetchRSS(url: string, sourceName: string, defaultCategory: any): Promise<RawItem[]> {

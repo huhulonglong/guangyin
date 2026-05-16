@@ -72,15 +72,17 @@ const PRESET = [
   // 你的私人兴趣 (由互动对话得出)
   'ChatGPT','Claude','Gemini','OpenAI','中美科技','地缘政治','半导体',
   '网络安全','渗透测试','数学建模','高教社杯',
-  '智慧课程','一流课程','男孩养育','家庭教育'
+  '智慧课程','一流课程','准爸爸','育儿','孕期','家庭教育'
 ]
 
-// 互动话话得出的个人兴趣包 · 一键导入
+// 互动话话得出的个人兴趣包 · 一键导入 (16 个)
 const MY_INTEREST = [
   'ChatGPT','Claude','Gemini','OpenAI','中美科技','地缘政治','半导体',
   '网络安全','渗透测试','数学建模','高教社杯',
-  '智慧课程','一流课程','男孩养育','家庭教育'
+  '智慧课程','一流课程',
+  '准爸爸','育儿','孕期'
 ]
+const showPreset = ref(false)
 async function importMyInterest() {
   const next = Array.from(new Set([...userKeywords.value, ...MY_INTEREST])).slice(0, 30)
   userKeywords.value = next
@@ -260,28 +262,35 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
                 <button @click="removeKeyword(k)">×</button>
               </span>
             </div>
-            <div v-else class="kw-empty">尚无关键词 · 试试下方推荐 或 <b>✨ 兴趣探索</b></div>
+            <div v-else class="kw-empty">尚无关键词 · 试试下方三个快捷动作</div>
 
-            <div class="kw-preset">
-              <span class="kw-pre-lab">推荐</span>
-              <button class="kw-pre-chip kw-import" @click="importMyInterest" title="导入互动话话得出的 15 个私人关键词">
-                🎯 一键导入我的兴趣 (15)
+            <!-- 快捷动作行 -->
+            <div class="kw-quick-row">
+              <button class="qbtn primary" @click="importMyInterest">
+                🎯 导入我的 16 词
               </button>
-              <button v-for="p in PRESET" :key="p"
-                      class="kw-pre-chip"
-                      :class="{ on: userKeywords.includes(p) }"
-                      @click="tapPreset(p)">{{ p }}</button>
+              <button class="qbtn ghost" @click="startQuiz">✨ AI 探索</button>
+              <button class="qbtn ghost" @click="showPreset = !showPreset">
+                📖 推荐 {{ showPreset ? '↑' : '↓' }}
+              </button>
             </div>
+
+            <!-- 推荐 chips · 默认折叠 -->
+            <transition name="fade">
+              <div v-if="showPreset" class="kw-preset">
+                <button v-for="p in PRESET" :key="p"
+                        class="kw-pre-chip"
+                        :class="{ on: userKeywords.includes(p) }"
+                        @click="tapPreset(p)">{{ p }}</button>
+              </div>
+            </transition>
 
             <div class="kw-actions">
               <span class="kw-stat" v-if="matchedCount">本次命中 <b>{{ matchedCount }}</b> 条已置顶</span>
               <span class="kw-stat dim" v-else>下次刷新会按你的关键词收录并置顶</span>
-              <div class="kw-btns">
-                <button class="kw-quiz" @click="startQuiz">✨ 兴趣探索</button>
-                <button class="kw-apply" @click="applyAndRefresh" :disabled="feed.loading">
-                  {{ feed.loading ? '抓取中…' : '应用并刷新' }}
-                </button>
-              </div>
+              <button class="kw-apply" @click="applyAndRefresh" :disabled="feed.loading">
+                {{ feed.loading ? '抓取中…' : '应用并刷新' }}
+              </button>
             </div>
           </template>
 
@@ -509,6 +518,43 @@ function onOpen(id: string) { router.push(`/feed/${id}`) }
   transition: all .2s;
 }
 .kw-pre-chip.kw-import:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(168,71,52,.4); }
+
+/* 快捷动作行 */
+.kw-quick-row {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin: 12px 0 14px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 25%, var(--border));
+}
+.qbtn {
+  flex: 1; min-width: 90px;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  cursor: pointer;
+  letter-spacing: .04em;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.qbtn.primary {
+  background: linear-gradient(135deg, var(--accent), #6b4f3a);
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(168,71,52,.28);
+}
+.qbtn.primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(168,71,52,.4); }
+.qbtn.ghost {
+  background: var(--surface);
+  color: var(--ink-2, var(--text-2));
+  border: 1px solid var(--border);
+}
+.qbtn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.fade-enter-active, .fade-leave-active { transition: opacity .2s, max-height .25s ease; max-height: 600px; overflow: hidden; }
+.fade-enter-from, .fade-leave-to { opacity: 0; max-height: 0; }
 
 .kw-actions { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px dashed var(--border-soft); }
 .kw-stat { font-size: 12px; color: var(--text-2); }
