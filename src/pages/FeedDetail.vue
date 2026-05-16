@@ -27,10 +27,14 @@ async function aiApply() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: item.value.title, summary: item.value.summary })
     })
-    const data = await res.json()
-    applyHint.value = data?.hint || '暂未生成建议'
-  } catch {
-    applyHint.value = '未配置 AI Key,无法生成建议'
+    const data = await res.json().catch(() => null)
+    if (!res.ok) {
+      applyHint.value = `⚠️ AI 调用失败 (${res.status}): ${data?.error || '未知错误'}`
+    } else {
+      applyHint.value = data?.hint || '暂未生成建议'
+    }
+  } catch (e: any) {
+    applyHint.value = `⚠️ 网络异常: ${e?.message || e}`
   } finally {
     aiBusy.value = false
   }

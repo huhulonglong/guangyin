@@ -40,7 +40,10 @@ async function aiParse() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: text.value })
     })
-    if (!res.ok) throw new Error('AI 解析失败')
+    if (!res.ok) {
+      const errData = await res.json().catch(() => null)
+      throw new Error(`(${res.status}) ${errData?.error || 'AI 解析失败'}`)
+    }
     const data = await res.json()
     aiSuggest.value = data
     if (data.cleanTitle) text.value = data.cleanTitle
@@ -50,7 +53,7 @@ async function aiParse() {
     if (data.tags?.length) tagsInput.value = data.tags.join(' ')
     aiHint.value = '已由 AI 智能补全 · 可手动调整'
   } catch (e: any) {
-    aiHint.value = '未能调用 AI(可能未配置 Key,继续手动填写即可)'
+    aiHint.value = '⚠️ ' + (e?.message || '未能调用 AI')
   } finally {
     aiBusy.value = false
   }

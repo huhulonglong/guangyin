@@ -92,7 +92,10 @@ async function fetchAISummary() {
         inspirations: insList.value.map(i => i.title)
       })
     })
-    if (!res.ok) throw new Error('AI 暂不可用')
+    if (!res.ok) {
+      const data = await res.json().catch(() => null)
+      throw new Error(`(${res.status}) ${data?.error || 'AI 暂不可用'}`)
+    }
     const data = await res.json()
     aiSummary.value = data.summary || ''
   } catch (e: any) {
