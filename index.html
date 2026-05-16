@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+    <meta name="theme-color" content="#1A1A1A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="光阴" />
+    <meta name="description" content="高校教师专属 · 个人事务管理 + AI×教育每日精选" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Inter:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>光阴</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #F7F4ED; }
+      #app-loader {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+        background: #F7F4ED; z-index: 9999; transition: opacity .6s ease;
+        font-family: 'Noto Serif SC', serif; color: #1A1A1A; letter-spacing: .25em;
+      }
+      #app-loader.hidden { opacity: 0; pointer-events: none; }
+      #app-loader .ch { font-size: 28px; font-weight: 500; }
+      #app-loader .en { font-size: 10px; color: #B8362F; margin-top: 14px; letter-spacing: .35em; font-family: 'Fraunces', serif; }
+    </style>
+  </head>
+  <body>
+    <div id="app-loader">
+      <div style="text-align:center">
+        <div class="ch">光&nbsp;&nbsp;阴</div>
+        <div class="en">GUANG · YIN</div>
+      </div>
+    </div>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+    <script>
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          const el = document.getElementById('app-loader')
+          if (el) { el.classList.add('hidden'); setTimeout(() => el.remove(), 700) }
+        }, 400)
+      })
+    </script>
+  </body>
+</html>

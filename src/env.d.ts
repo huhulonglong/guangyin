@@ -1,0 +1,10 @@
+/// <reference types="vite/client" />
+declare module '*.vue' {
+  import type { DefineComponent } from 'vue'
+  const c: DefineComponent<{}, {}, any>
+  export default c
+}
+declare module '*.json' {
+  const value: any
+  export default value
+}

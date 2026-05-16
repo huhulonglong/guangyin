@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <rect width="180" height="180" rx="40" fill="#F7F4ED"/>
+  <text x="90" y="128" text-anchor="middle"
+        font-family="'Source Han Serif SC','Songti SC',serif"
+        font-size="120" fill="#1A1A1A" font-weight="500">光</text>
+  <circle cx="135" cy="50" r="6" fill="#B8362F"/>
+</svg>

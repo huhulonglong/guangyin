@@ -1,0 +1,61 @@
+/* ========================================================================
+   光阴 · 四时辰主题 (晨/昼/暮/夜)
+   ======================================================================== */
+
+/* 晨 · 06:00–10:59 · 宣纸白 + 朱砂 */
+[data-shichen='chen'] {
+  --bg:           #F7F4ED;
+  --surface:      #FFFFFF;
+  --surface-soft: #EFEAE0;
+  --text-1:       #1A1A1A;
+  --text-2:       #5C564F;
+  --text-3:       #9A9389;
+  --border:       #E5DFD3;
+  --accent:       #B8362F;
+  color-scheme: light;
+}
+
+/* 昼 · 11:00–16:59 · 米黄 + 暗金 */
+[data-shichen='zhou'] {
+  --bg:           #F4EFE2;
+  --surface:      #FBF7EC;
+  --surface-soft: #ECE5D2;
+  --text-1:       #2E2A26;
+  --text-2:       #5C564F;
+  --text-3:       #9A9389;
+  --border:       #DED5BF;
+  --accent:       #A88436;
+  color-scheme: light;
+}
+
+/* 暮 · 17:00–19:59 · 暗黄 + 朱砂 */
+[data-shichen='mu'] {
+  --bg:           #2A2520;
+  --surface:      #34302A;
+  --surface-soft: #3F3A33;
+  --text-1:       #F4ECDC;
+  --text-2:       #C9BFAB;
+  --text-3:       #8E8676;
+  --border:       #4A4439;
+  --accent:       #D45848;
+  color-scheme: dark;
+}
+
+/* 夜 · 20:00–05:59 · 墨青 + 米黄 */
+[data-shichen='ye'] {
+  --bg:           #161A1E;
+  --surface:      #1E2429;
+  --surface-soft: #252C32;
+  --text-1:       #E8DFC9;
+  --text-2:       #A89F8A;
+  --text-3:       #6F6856;
+  --border:       #2C3339;
+  --accent:       #C9A86A;
+  color-scheme: dark;
+}
+
+/* 跨时辰过渡 */
+html, body, #app {
+  transition: background-color var(--dur-3) var(--ease-out),
+              color var(--dur-3) var(--ease-out);
+}

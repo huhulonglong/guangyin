@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- 安全区域 80% (maskable) -->
+  <rect width="512" height="512" fill="#F7F4ED"/>
+  <text x="256" y="350" text-anchor="middle"
+        font-family="'Source Han Serif SC','Songti SC',serif"
+        font-size="220" fill="#1A1A1A" font-weight="500">光</text>
+  <circle cx="380" cy="170" r="14" fill="#B8362F"/>
+</svg>
