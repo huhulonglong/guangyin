@@ -32,7 +32,7 @@ function back() { if (step.value > 0) step.value-- }
 async function finish() {
   await settings.update({
     nickname: nickname.value.trim() || '老师',
-    focusAreas: focus.value,
+    focusAreas: [...focus.value],
     morningTime: morning.value,
     eveningTime: evening.value,
     onboarded: true

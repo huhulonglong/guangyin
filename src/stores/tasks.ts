@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { db } from '@/db'
+import { db, toPlain } from '@/db'
 import type { Task, TaskCategory, TaskPriority, TaskStatus } from '@/db/schema'
 import dayjs from 'dayjs'
 
@@ -15,7 +15,7 @@ export const useTaskStore = defineStore('tasks', () => {
 
   async function add(input: Partial<Task>): Promise<number> {
     const now = Date.now()
-    const t: Task = {
+    const t: Task = toPlain({
       title: input.title || '未命名',
       note: input.note,
       category: input.category || 'work',
@@ -30,7 +30,7 @@ export const useTaskStore = defineStore('tasks', () => {
       linkedFeedId: input.linkedFeedId,
       createdAt: now,
       updatedAt: now
-    }
+    })
     const id = await db.tasks.add(t)
     t.id = id as number
     items.value.unshift(t)
@@ -38,7 +38,7 @@ export const useTaskStore = defineStore('tasks', () => {
   }
 
   async function update(id: number, patch: Partial<Task>) {
-    const next = { ...patch, updatedAt: Date.now() }
+    const next = toPlain({ ...patch, updatedAt: Date.now() })
     await db.tasks.update(id, next)
     const idx = items.value.findIndex(x => x.id === id)
     if (idx >= 0) items.value[idx] = { ...items.value[idx], ...next }

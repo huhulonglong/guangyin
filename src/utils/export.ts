@@ -2,7 +2,7 @@
  * 数据导出工具
  * 支持 JSON / Markdown / CSV / ICS
  */
-import { db } from '@/db'
+import { db, toPlain } from '@/db'
 import { dayjs } from './time'
 import type { Task, Inspiration, FeedItem } from '@/db/schema'
 
@@ -41,9 +41,9 @@ export async function importJSON(file: File): Promise<{ tasks: number; inspirati
   const tCount = (data.tasks || []).length
   const iCount = (data.inspirations || []).length
   const fCount = (data.feeds || []).length
-  if (data.tasks)        await db.tasks.bulkPut(data.tasks)
-  if (data.inspirations) await db.inspirations.bulkPut(data.inspirations)
-  if (data.feeds)        await db.feeds.bulkPut(data.feeds)
+  if (data.tasks)        await db.tasks.bulkPut(toPlain(data.tasks))
+  if (data.inspirations) await db.inspirations.bulkPut(toPlain(data.inspirations))
+  if (data.feeds)        await db.feeds.bulkPut(toPlain(data.feeds))
   return { tasks: tCount, inspirations: iCount, feeds: fCount }
 }
 

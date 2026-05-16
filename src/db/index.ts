@@ -71,6 +71,16 @@ export const DEFAULT_SETTINGS: Settings = {
   fontScale: 1
 }
 
+/**
+ * 把任意对象转为 IndexedDB 可写入的纯净结构。
+ * Vue 的 reactive Proxy / 函数 / Symbol 等不能被结构化克隆,
+ * 所有写库前必须过这一道,否则触发 DataCloneError。
+ */
+export function toPlain<T>(obj: T): T {
+  if (obj === null || obj === undefined) return obj
+  return JSON.parse(JSON.stringify(obj))
+}
+
 export async function getSettings(): Promise<Settings> {
   const cur = await db.settings.get('singleton')
   if (cur) return cur
@@ -80,7 +90,7 @@ export async function getSettings(): Promise<Settings> {
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const cur = await getSettings()
-  const next = { ...cur, ...patch, id: 'singleton' as const }
+  const next = toPlain({ ...cur, ...patch, id: 'singleton' as const }) as Settings
   await db.settings.put(next)
   return next
 }

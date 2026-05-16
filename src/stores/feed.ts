@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { db } from '@/db'
+import { db, toPlain } from '@/db'
 import type { FeedItem, FeedCategory } from '@/db/schema'
 import dayjs from 'dayjs'
 
@@ -32,15 +32,15 @@ export const useFeedStore = defineStore('feed', () => {
         const exist = await db.feeds.get(it.id)
         if (exist) {
           // 保留用户操作字段
-          await db.feeds.put({
+          await db.feeds.put(toPlain({
             ...it,
             bookmarked: exist.bookmarked,
             laterRead: exist.laterRead,
             read: exist.read,
             note: exist.note
-          })
+          }))
         } else {
-          await db.feeds.put(it)
+          await db.feeds.put(toPlain(it))
         }
       }
       lastFetchedAt.value = data.fetchedAt || Date.now()

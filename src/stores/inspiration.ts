@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { db } from '@/db'
+import { db, toPlain } from '@/db'
 import type { Inspiration } from '@/db/schema'
 
 export const useInspirationStore = defineStore('inspiration', () => {
@@ -14,7 +14,7 @@ export const useInspirationStore = defineStore('inspiration', () => {
 
   async function add(input: Partial<Inspiration>) {
     const now = Date.now()
-    const obj: Inspiration = {
+    const obj: Inspiration = toPlain({
       source: input.source || 'manual',
       feedItemId: input.feedItemId,
       title: input.title || '未命名灵感',
@@ -24,7 +24,7 @@ export const useInspirationStore = defineStore('inspiration', () => {
       linkedTaskIds: input.linkedTaskIds || [],
       createdAt: now,
       updatedAt: now
-    }
+    })
     const id = await db.inspirations.add(obj)
     obj.id = id as number
     items.value.unshift(obj)
@@ -32,7 +32,7 @@ export const useInspirationStore = defineStore('inspiration', () => {
   }
 
   async function update(id: number, patch: Partial<Inspiration>) {
-    const next = { ...patch, updatedAt: Date.now() }
+    const next = toPlain({ ...patch, updatedAt: Date.now() })
     await db.inspirations.update(id, next)
     const idx = items.value.findIndex(x => x.id === id)
     if (idx >= 0) items.value[idx] = { ...items.value[idx], ...next }

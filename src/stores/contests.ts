@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { db } from '@/db'
+import { db, toPlain } from '@/db'
 import type {
   Contest, Edition, ContestTeam, ContestMember, ContestAsset, ContestLesson,
   ContestForm, ContestLevel, EditionStatus
@@ -33,7 +33,7 @@ export const useContestStore = defineStore('contests', () => {
   /* ---------- Contest ---------- */
   async function addContest(input: Partial<Contest>): Promise<number> {
     const now = Date.now()
-    const c: Contest = {
+    const c: Contest = toPlain({
       name:     input.name || '未命名大赛',
       intro:    input.intro,
       homepage: input.homepage,
@@ -43,7 +43,7 @@ export const useContestStore = defineStore('contests', () => {
       tags:     input.tags || [],
       hue:      input.hue ?? Math.floor(Math.random() * 8),
       createdAt: now, updatedAt: now
-    }
+    })
     const id = await db.contests.add(c) as number
     c.id = id
     contests.value.unshift(c)
@@ -51,7 +51,7 @@ export const useContestStore = defineStore('contests', () => {
   }
 
   async function updateContest(id: number, patch: Partial<Contest>) {
-    const next = { ...patch, updatedAt: Date.now() }
+    const next = toPlain({ ...patch, updatedAt: Date.now() })
     await db.contests.update(id, next)
     const i = contests.value.findIndex(x => x.id === id)
     if (i >= 0) contests.value[i] = { ...contests.value[i], ...next }
@@ -80,7 +80,7 @@ export const useContestStore = defineStore('contests', () => {
   /* ---------- Edition ---------- */
   async function addEdition(contestId: number, input: Partial<Edition>): Promise<number> {
     const now = Date.now()
-    const e: Edition = {
+    const e: Edition = toPlain({
       contestId,
       year:    input.year ?? new Date().getFullYear(),
       ordinal: input.ordinal,
@@ -89,7 +89,7 @@ export const useContestStore = defineStore('contests', () => {
       summary: input.summary,
       awards:  input.awards,
       createdAt: now, updatedAt: now
-    }
+    })
     const id = await db.editions.add(e) as number
     e.id = id
     editions.value.unshift(e)
@@ -97,7 +97,7 @@ export const useContestStore = defineStore('contests', () => {
   }
 
   async function updateEdition(id: number, patch: Partial<Edition>) {
-    const next = { ...patch, updatedAt: Date.now() }
+    const next = toPlain({ ...patch, updatedAt: Date.now() })
     await db.editions.update(id, next)
     const i = editions.value.findIndex(e => e.id === id)
     if (i >= 0) editions.value[i] = { ...editions.value[i], ...next }
@@ -152,7 +152,7 @@ export const useContestStore = defineStore('contests', () => {
   /* ---------- Team ---------- */
   async function addTeam(editionId: number, input: Partial<ContestTeam>): Promise<number> {
     const now = Date.now()
-    const t: ContestTeam = {
+    const t: ContestTeam = toPlain({
       editionId,
       name:  input.name || '未命名队伍',
       solo:  !!input.solo,
@@ -160,7 +160,7 @@ export const useContestStore = defineStore('contests', () => {
       awardLevel: input.awardLevel || 'none',
       note:  input.note,
       createdAt: now, updatedAt: now
-    }
+    })
     const id = await db.contestTeams.add(t) as number
     t.id = id
     teams.value.push(t)
@@ -168,7 +168,7 @@ export const useContestStore = defineStore('contests', () => {
   }
 
   async function updateTeam(id: number, patch: Partial<ContestTeam>) {
-    const next = { ...patch, updatedAt: Date.now() }
+    const next = toPlain({ ...patch, updatedAt: Date.now() })
     await db.contestTeams.update(id, next)
     const i = teams.value.findIndex(t => t.id === id)
     if (i >= 0) teams.value[i] = { ...teams.value[i], ...next }
@@ -185,7 +185,7 @@ export const useContestStore = defineStore('contests', () => {
 
   /* ---------- Member ---------- */
   async function addMember(teamId: number, editionId: number, input: Partial<ContestMember>): Promise<number> {
-    const m: ContestMember = {
+    const m: ContestMember = toPlain({
       teamId, editionId,
       name:      input.name || '',
       klass:     input.klass,
@@ -193,7 +193,7 @@ export const useContestStore = defineStore('contests', () => {
       contact:   input.contact,
       role:      input.role || 'member',
       createdAt: Date.now()
-    }
+    })
     const id = await db.contestMembers.add(m) as number
     m.id = id
     members.value.push(m)
@@ -208,7 +208,7 @@ export const useContestStore = defineStore('contests', () => {
   /* ---------- Asset ---------- */
   async function addAsset(input: Partial<ContestAsset> & { contestId: number; title: string }): Promise<number> {
     const now = Date.now()
-    const a: ContestAsset = {
+    const a: ContestAsset = toPlain({
       contestId: input.contestId,
       editionId: input.editionId,
       teamId:    input.teamId,
@@ -219,7 +219,7 @@ export const useContestStore = defineStore('contests', () => {
       inheritable: input.inheritable ?? true,
       tags:      input.tags || [],
       createdAt: now, updatedAt: now
-    }
+    })
     const id = await db.contestAssets.add(a) as number
     a.id = id
     assets.value.unshift(a)
@@ -227,7 +227,7 @@ export const useContestStore = defineStore('contests', () => {
   }
 
   async function updateAsset(id: number, patch: Partial<ContestAsset>) {
-    const next = { ...patch, updatedAt: Date.now() }
+    const next = toPlain({ ...patch, updatedAt: Date.now() })
     await db.contestAssets.update(id, next)
     const i = assets.value.findIndex(a => a.id === id)
     if (i >= 0) assets.value[i] = { ...assets.value[i], ...next }
@@ -241,7 +241,7 @@ export const useContestStore = defineStore('contests', () => {
   /* ---------- Lesson ---------- */
   async function addLesson(input: Partial<ContestLesson> & { contestId: number; title: string; content: string }): Promise<number> {
     const now = Date.now()
-    const l: ContestLesson = {
+    const l: ContestLesson = toPlain({
       contestId: input.contestId,
       editionId: input.editionId,
       title:     input.title,
@@ -249,7 +249,7 @@ export const useContestStore = defineStore('contests', () => {
       kind:      input.kind || 'tip',
       inheritable: input.inheritable ?? true,
       createdAt: now, updatedAt: now
-    }
+    })
     const id = await db.contestLessons.add(l) as number
     l.id = id
     lessons.value.unshift(l)

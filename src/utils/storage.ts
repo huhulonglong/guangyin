@@ -7,7 +7,7 @@
  *  2. 超过阈值时建议归档
  *  3. 提供数据库统计(各表条目数)
  */
-import { db } from '@/db'
+import { db, toPlain } from '@/db'
 
 export interface StorageUsage {
   /** 已用字节 (估算) */
@@ -82,6 +82,6 @@ export async function pruneFeedsCache() {
   const all = await db.feeds.toArray()
   const keep = all.filter(f => f.bookmarked || f.laterRead)
   await db.feeds.clear()
-  if (keep.length) await db.feeds.bulkAdd(keep)
+  if (keep.length) await db.feeds.bulkAdd(toPlain(keep))
   return all.length - keep.length
 }
