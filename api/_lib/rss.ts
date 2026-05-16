@@ -39,12 +39,19 @@ export const SOURCES = [
   { name: 'Hacker News · 首页',  url: 'https://hnrss.org/frontpage',                                           cat: 'tool'     },
   { name: '阮一峰 · 科技爱好者周刊',url: 'https://www.ruanyifeng.com/blog/atom.xml',                            cat: 'tool'     },
   { name: 'V2EX · 热议',          url: 'https://www.v2ex.com/index.xml',                                        cat: 'tool'     },
+  // 哔哩哔哩 (走 RSSHub 公共实例转接,应用侧不需翻墙)
+  { name: 'B站 · 知识区热门',     url: 'https://rsshub.app/bilibili/partion/36',                                cat: 'tool'     },
+  { name: 'B站 · 科技数码',       url: 'https://rsshub.app/bilibili/partion/188',                               cat: 'tool'     },
 
   // ============ 媒体观点 (opinion) ============
   { name: '36氪 · 教育',           url: 'https://www.36kr.com/feed-channel/672',                                 cat: 'opinion'  },
   { name: '量子位',                 url: 'https://www.qbitai.com/feed',                                           cat: 'opinion'  },
   { name: '少数派',                 url: 'https://sspai.com/feed',                                                cat: 'opinion'  },
   { name: '虎嗅',                   url: 'https://www.huxiu.com/rss/0.xml',                                       cat: 'opinion'  },
+  { name: '知乎日报',               url: 'https://daily.zhihu.com/rss',                                           cat: 'opinion'  },
+  { name: '钛媒体',                 url: 'https://www.tmtpost.com/rss.xml',                                       cat: 'opinion'  },
+  // 小红书 (RSSHub 转接,实验性:小红书反爬严,可能间歇失败)
+  { name: '小红书 · 探索',         url: 'https://rsshub.app/xiaohongshu/discovery',                              cat: 'opinion'  },
   { name: 'MIT Technology Review',url: 'https://www.technologyreview.com/feed/',                                cat: 'opinion'  }
 ] as const
 

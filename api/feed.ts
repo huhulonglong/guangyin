@@ -11,8 +11,8 @@ import { SOURCES, fetchRSS, type RawItem } from './_lib/rss'
 
 export const config = { runtime: 'edge' }
 
-const PROCESS_LIMIT = 36      // AI 加工的上限,控成本(22 个源 × 平均 10 条 → 关键词过滤后取前 36 条调 AI)
-const RETURN_LIMIT  = 40
+const PROCESS_LIMIT = 42      // AI 加工上限 (28 个源×平均10条 → 关键词过滤后取前 42 条调 AI)
+const RETURN_LIMIT  = 50
 
 const SYSTEM = `你是 AI×高等教育 智能编辑。请为每条资讯输出 JSON,字段:
 - summary: 不超过 50 字的中文摘要,客观、不重复标题
@@ -107,6 +107,8 @@ const KEYWORDS = [
   '教育', '高校', '大学', '学院', '课程', '课堂', '教学', '教师', '学生', '专业', '学科',
   '思政', '智慧教育', '数字化', '教育信息化', '教学改革', '慕课', 'MOOC', '混合式',
   '双一流', '新工科', '专业认证', '教学评价', '人才培养', '本科', '研究生', '职教',
+  // 视频 / 社区
+  '视频', '教程', '讲解', '分享', '笔记', 'UP主', '博主', 'up', '哔哩哔哩', '小红书',
   // 科研 / 论文
   '科研', '论文', 'paper', 'arXiv', 'NeurIPS', 'ICML', 'ACL', 'CVPR', '高引',
   // 工具 / 开源
