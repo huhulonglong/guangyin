@@ -84,7 +84,20 @@ export const SOURCES = [
   { name: '🔥 36氪 24h热榜',     url: 'https://rsshub.app/36kr/hot-list',                                      cat: 'opinion'  },
   { name: '🔥 IT之家 24h',         url: 'https://rsshub.app/ithome/ranking/24h',                                 cat: 'opinion'  },
   { name: '🔥 百度热搜',         url: 'https://rsshub.app/baidu/realtime',                                     cat: 'opinion'  },
-  { name: '🔥 抖音热搜',         url: 'https://rsshub.app/douyin/hot',                                         cat: 'opinion'  }
+  { name: '🔥 抖音热搜',         url: 'https://rsshub.app/douyin/hot',                                         cat: 'opinion'  },
+  // ········ 🌍 国外热榜 与高信息密度源 ········
+  { name: '🌍 Hacker News · Best',     url: 'https://hnrss.org/best',                                                cat: 'tool'     },
+  { name: '🌍 Hacker News · Front',    url: 'https://hnrss.org/frontpage',                                           cat: 'tool'     },
+  { name: '🌍 Product Hunt · Daily',   url: 'https://www.producthunt.com/feed',                                      cat: 'tool'     },
+  { name: '🌍 Reddit r/MachineLearning', url: 'https://www.reddit.com/r/MachineLearning/hot.rss',                       cat: 'research' },
+  { name: '🌍 Reddit r/LocalLLaMA',      url: 'https://www.reddit.com/r/LocalLLaMA/hot.rss',                            cat: 'research' },
+  { name: '🌍 Reddit r/artificial',     url: 'https://www.reddit.com/r/artificial/hot.rss',                            cat: 'opinion'  },
+  { name: '🌍 Reddit r/education',      url: 'https://www.reddit.com/r/education/hot.rss',                             cat: 'opinion'  },
+  { name: '🌍 The Verge',                url: 'https://www.theverge.com/rss/index.xml',                                 cat: 'opinion'  },
+  { name: '🌍 VentureBeat · AI',       url: 'https://venturebeat.com/category/ai/feed/',                              cat: 'opinion'  },
+  { name: '🌍 a16z · Blog',            url: 'https://a16z.com/feed/',                                                 cat: 'opinion'  },
+  { name: '🌍 HuggingFace · Daily Papers', url: 'https://rsshub.app/huggingface/daily-papers',                       cat: 'research' },
+  { name: '🌍 TLDR Tech Newsletter',     url: 'https://rsshub.app/tldrtech',                                            cat: 'tool'     }
 ] as const
 
 export async function fetchRSS(url: string, sourceName: string, defaultCategory: any): Promise<RawItem[]> {
