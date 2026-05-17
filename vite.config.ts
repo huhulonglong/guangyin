@@ -37,7 +37,7 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: /\/api\/feed/i,
+            urlPattern: ({ url }) => url.pathname === '/api/feed' && !url.searchParams.has('force'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'feed-api' }
           }

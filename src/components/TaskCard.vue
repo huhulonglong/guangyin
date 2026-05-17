@@ -1,65 +1,79 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Task } from '@/db/schema'
-import { dayjs, fromNow } from '@/utils/time'
+import { dayjs } from '@/utils/time'
+import { formatReminderTime } from '@/composables/useTaskReminders'
 
 const props = defineProps<{ task: Task }>()
-const emit  = defineEmits<{ (e: 'toggle', id: number): void; (e: 'open', id: number): void }>()
+const emit = defineEmits<{ (e: 'toggle', id: number): void; (e: 'open', id: number): void }>()
 
-const t = computed(() => props.task)
-const isOverdue = computed(() => !!(t.value.dueAt && t.value.dueAt < Date.now() && t.value.status !== 'done'))
+const task = computed(() => props.task)
+const isOverdue = computed(() => !!(task.value.dueAt && task.value.dueAt < Date.now() && task.value.status !== 'done'))
+
 const dueLabel = computed(() => {
-  if (!t.value.dueAt) return ''
-  const d = dayjs(t.value.dueAt)
-  if (d.isSame(dayjs(), 'day')) return `今 ${d.format('HH:mm')}`
-  if (d.isSame(dayjs().add(1, 'day'), 'day')) return `明 ${d.format('HH:mm')}`
-  return d.format('M/D HH:mm')
+  if (!task.value.dueAt) return ''
+  const due = dayjs(task.value.dueAt)
+  if (due.isSame(dayjs(), 'day')) return `今 ${due.format('HH:mm')}`
+  if (due.isSame(dayjs().add(1, 'day'), 'day')) return `明 ${due.format('HH:mm')}`
+  return due.format('M/D HH:mm')
+})
+
+const remindLabel = computed(() => {
+  if (!task.value.remindAt || task.value.status === 'done') return ''
+  return `提醒 ${formatReminderTime(task.value.remindAt)}`
 })
 
 const priorityLabel = computed(() => ({
-  critical: '要紧', high: '重要', normal: '常规', low: '随时'
-} as Record<string, string>)[t.value.priority] || '常规')
+  critical: '要紧',
+  high: '重要',
+  normal: '常规',
+  low: '随时'
+} as Record<string, string>)[task.value.priority] || '常规')
+
+function catLabel(category: string) {
+  return ({
+    work: '工作',
+    life: '生活',
+    study: '学习',
+    health: '健康',
+    finance: '财务',
+    teaching: '教学',
+    research: '科研',
+    admin: '行政',
+    other: '其他'
+  } as Record<string, string>)[category] || category
+}
 </script>
 
 <template>
-  <article class="task-card" :class="{ done: t.status === 'done', overdue: isOverdue, encrypted: t.encrypted }">
-    <button class="check" :aria-label="t.status === 'done' ? '撤销' : '完成'"
-            @click.stop="emit('toggle', t.id!)">
-      <span class="ring" :class="{ filled: t.status === 'done' }">
-        <svg v-if="t.status === 'done'" width="11" height="11" viewBox="0 0 11 11" fill="none">
-          <path d="M1 5.5L4.2 8.5L10 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <article class="task-card" :class="{ done: task.status === 'done', overdue: isOverdue, encrypted: task.encrypted }">
+    <button class="check" :aria-label="task.status === 'done' ? '撤销' : '完成'" @click.stop="emit('toggle', task.id!)">
+      <span class="ring" :class="{ filled: task.status === 'done' }">
+        <svg v-if="task.status === 'done'" width="11" height="11" viewBox="0 0 11 11" fill="none">
+          <path d="M1 5.5L4.2 8.5L10 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </span>
     </button>
 
-    <div class="body" @click="emit('open', t.id!)">
+    <div class="body" @click="emit('open', task.id!)">
       <div class="row between">
-        <h3 class="title" :class="{ strike: t.status === 'done' }">
-          <span v-if="t.encrypted" class="lock">🔒</span>{{ t.encrypted ? '已加密事务' : t.title }}
+        <h3 class="title" :class="{ strike: task.status === 'done' }">
+          <span v-if="task.encrypted" class="lock">🔒</span>{{ task.encrypted ? '已加密事项' : task.title }}
         </h3>
-        <span v-if="t.priority === 'critical' || t.priority === 'high'"
-              class="seal">{{ priorityLabel }}</span>
+        <span v-if="task.priority === 'critical' || task.priority === 'high'" class="seal">{{ priorityLabel }}</span>
       </div>
 
-      <div v-if="t.note && !t.encrypted" class="note">{{ t.note }}</div>
+      <div v-if="task.note && !task.encrypted" class="note">{{ task.note }}</div>
 
       <div class="meta row gap-3 wrap">
-        <span v-if="dueLabel" class="meta-item" :class="{ overdue: isOverdue }">⏱ {{ dueLabel }}</span>
-        <span v-if="t.category" class="meta-item">{{ catLabel(t.category) }}</span>
-        <span v-for="tag in t.tags.slice(0, 3)" :key="tag" class="tag">{{ tag }}</span>
+        <span v-if="dueLabel" class="meta-item" :class="{ overdue: isOverdue }">⏰ {{ dueLabel }}</span>
+        <span v-if="remindLabel" class="meta-item bell">🔔 {{ remindLabel }}</span>
+        <span v-if="task.category" class="meta-item">{{ catLabel(task.category) }}</span>
+        <span v-for="tag in task.tags.slice(0, 3)" :key="tag" class="tag">{{ tag }}</span>
       </div>
     </div>
   </article>
 </template>
-
-<script lang="ts">
-function catLabel(c: string) {
-  return ({
-    work: '工作', life: '生活', study: '学习', health: '健康',
-    finance: '财务', teaching: '教学', research: '科研', admin: '行政', other: '其他'
-  } as Record<string, string>)[c] || c
-}
-</script>
 
 <style scoped>
 .task-card {
@@ -110,4 +124,5 @@ function catLabel(c: string) {
 .meta { margin-top: var(--sp-3); }
 .meta-item { font-size: var(--fs-xs); color: var(--text-3); letter-spacing: .04em; }
 .meta-item.overdue { color: var(--accent); }
+.meta-item.bell { color: var(--text-2); }
 </style>

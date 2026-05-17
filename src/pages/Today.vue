@@ -162,7 +162,7 @@ onMounted(async () => {
             <button class="seg-chip" :class="{ on: feedMode === 'off' }"
                     @click="setFeedMode('off')">关闭</button>
           </div>
-          <button class="meta-link" @click="router.push('/me')" title="到「我的」修改推送时刻">设置</button>
+          <button class="meta-link" @click="router.push('/settings')" title="到「我的」修改推送时刻">设置</button>
         </div>
         <div class="kw-overview" v-if="keywords.length">
           <span class="meta-label">已订阅</span>

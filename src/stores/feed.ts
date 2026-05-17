@@ -8,8 +8,8 @@ export const useFeedStore = defineStore('feed', () => {
   const items = ref<FeedItem[]>([])
   const loaded = ref(false)
   const loading = ref(false)
-  const error = ref<string>('')
-  const lastFetchedAt = ref<number>(0)
+  const error = ref('')
+  const lastFetchedAt = ref(0)
 
   async function loadAll() {
     items.value = await db.feeds.orderBy('publishedAt').reverse().limit(500).toArray()
@@ -21,84 +21,98 @@ export const useFeedStore = defineStore('feed', () => {
     if (loading.value) return
     loading.value = true
     error.value = ''
+
     try {
-      // 读用户自定义关键词拼到 query
       const settings = await db.settings.get('singleton')
-      const userKws = (settings?.keywords || []).filter(Boolean).join(',')
+      const userKeywords = (settings?.keywords || []).filter(Boolean).join(',')
       const params = new URLSearchParams()
-      if (force) params.set('force', '1')
-      if (userKws) params.set('keywords', userKws)
-      const qs = params.toString()
-      const url = qs ? `/api/feed?${qs}` : '/api/feed'
-      const res = await fetch(url, { method: 'GET' })
-      if (!res.ok) throw new Error(`抓取失败 (${res.status})`)
-      const data = await res.json() as { items: FeedItem[]; fetchedAt: number }
-      // 去重写入
+      if (force) {
+        params.set('force', '1')
+        params.set('_ts', String(Date.now()))
+      }
+      if (userKeywords) params.set('keywords', userKeywords)
+
+      const query = params.toString()
+      const url = query ? `/api/feed?${query}` : '/api/feed'
+      const response = await fetch(url, {
+        method: 'GET',
+        cache: force ? 'no-store' : 'default'
+      })
+      if (!response.ok) throw new Error(`抓取失败 (${response.status})`)
+
+      const data = await response.json() as { items: FeedItem[]; fetchedAt: number }
       const fetched = data.items || []
-      for (const it of fetched) {
-        const exist = await db.feeds.get(it.id)
-        if (exist) {
-          // 保留用户操作字段
+
+      for (const item of fetched) {
+        const existing = await db.feeds.get(item.id)
+        if (existing) {
           await db.feeds.put(toPlain({
-            ...it,
-            bookmarked: exist.bookmarked,
-            laterRead: exist.laterRead,
-            read: exist.read,
-            note: exist.note
+            ...item,
+            bookmarked: existing.bookmarked,
+            laterRead: existing.laterRead,
+            read: existing.read,
+            note: existing.note
           }))
         } else {
-          await db.feeds.put(toPlain(it))
+          await db.feeds.put(toPlain(item))
         }
       }
+
       lastFetchedAt.value = data.fetchedAt || Date.now()
+      await db.settings.update('singleton', { lastFetchedAt: lastFetchedAt.value })
       await loadAll()
-    } catch (e: any) {
-      error.value = e?.message || String(e)
+    } catch (err: any) {
+      error.value = err?.message || String(err)
     } finally {
       loading.value = false
     }
   }
 
   async function toggleBookmark(id: string) {
-    const it = await db.feeds.get(id); if (!it) return
-    await db.feeds.update(id, { bookmarked: !it.bookmarked })
-    const i = items.value.findIndex(x => x.id === id)
-    if (i >= 0) items.value[i] = { ...items.value[i], bookmarked: !it.bookmarked }
+    const item = await db.feeds.get(id)
+    if (!item) return
+    await db.feeds.update(id, { bookmarked: !item.bookmarked })
+    const index = items.value.findIndex(entry => entry.id === id)
+    if (index >= 0) {
+      items.value[index] = { ...items.value[index], bookmarked: !item.bookmarked }
+    }
   }
 
   async function toggleLater(id: string) {
-    const it = await db.feeds.get(id); if (!it) return
-    await db.feeds.update(id, { laterRead: !it.laterRead })
-    const i = items.value.findIndex(x => x.id === id)
-    if (i >= 0) items.value[i] = { ...items.value[i], laterRead: !it.laterRead }
+    const item = await db.feeds.get(id)
+    if (!item) return
+    await db.feeds.update(id, { laterRead: !item.laterRead })
+    const index = items.value.findIndex(entry => entry.id === id)
+    if (index >= 0) {
+      items.value[index] = { ...items.value[index], laterRead: !item.laterRead }
+    }
   }
 
   async function markRead(id: string) {
-    const it = await db.feeds.get(id); if (!it || it.read) return
+    const item = await db.feeds.get(id)
+    if (!item || item.read) return
     await db.feeds.update(id, { read: true })
-    const i = items.value.findIndex(x => x.id === id)
-    if (i >= 0) items.value[i] = { ...items.value[i], read: true }
+    const index = items.value.findIndex(entry => entry.id === id)
+    if (index >= 0) {
+      items.value[index] = { ...items.value[index], read: true }
+    }
   }
 
-  /** 今日推送 (按发布日筛 + 评分排序,取 20 条) */
+  /** 今日推送（近 24 小时内发布或抓取，按评分排序，取 20 条） */
   const todayList = computed(() => {
     const start = dayjs().subtract(1, 'day').valueOf()
     return items.value
-      .filter(x => x.publishedAt >= start || x.fetchedAt >= start)
+      .filter(item => item.publishedAt >= start || item.fetchedAt >= start)
       .sort((a, b) => b.score - a.score)
       .slice(0, 20)
   })
 
-  /** TOP 3 推荐 */
   const top3 = computed(() => todayList.value.slice(0, 3))
+  const bookmarks = computed(() => items.value.filter(item => item.bookmarked))
+  const laterList = computed(() => items.value.filter(item => item.laterRead && !item.read))
 
-  /** 收藏列表 */
-  const bookmarks = computed(() => items.value.filter(x => x.bookmarked))
-  const laterList = computed(() => items.value.filter(x => x.laterRead && !x.read))
-
-  /** 按分类筛选 */
-  function byCategory(cat: FeedCategory) {
-    return todayList.value.filter(x => x.category === cat)
+  function byCategory(category: FeedCategory) {
+    return todayList.value.filter(item => item.category === category)
   }
 
   return {

@@ -21,6 +21,10 @@ export interface Task {
   scheduledAt?: number
   /** 截止时间戳 (ms) */
   dueAt?: number
+  /** 单次提醒时间戳 (ms) */
+  remindAt?: number
+  /** 本轮提醒已触发时间戳 (ms) */
+  remindedAt?: number
   /** 完成时间戳 (ms) */
   completedAt?: number
   /** 重复规则: 'daily' | 'weekly' | 'monthly' | 'cron:0 9 * * 1' | undefined */
@@ -100,9 +104,6 @@ export interface Settings {
   focusAreas: string[]
   /** 隐私 PIN (sha256) */
   pinHash?: string
-  /** 提醒推送时间 HH:mm */
-  morningTime: string
-  eveningTime: string
   /** 是否启用四时辰自动主题 */
   autoTheme: boolean
   /** 当前手动主题 (autoTheme=false 时使用) */
